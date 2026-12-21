@@ -59,6 +59,16 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
 const T={DW:'Dream World',KM:'KM Traders',JZ:'Jamaicanz FC',TK:'Turbo King',NL:'Next Level',MD:'Moto Drift'};
 const KEYS=Object.keys(T);
+// players bought at the UPL auction (names and positions); jersey numbers are added in the Squads tab
+const AUCTION={
+  DW:[['Jabir Kimmich','DEF'],['Ashif','MID'],['Appu Jr','DEF'],['Abhijith PA','FWD'],['Shamil KT','GK'],['Amjiee IK','FWD']],
+  KM:[['Basith','DEF'],['Bashary','MID'],['Ajay','DEF'],['Vaishnav','FWD'],['Anshif Rahman','FWD'],['Bijin Koovakkol','GK']],
+  JZ:[['Jamsheed','FWD'],['Shamil Ambili','FWD'],['Shamil P.P','FWD'],['Jiyad','GK'],['Sahal KT','DEF'],['Jabir','DEF']],
+  TK:[['M. Swalih','FWD'],['Fari','FWD'],['Adhil KS','FWD'],['Fahim','MID'],['Shamil Patta','DEF'],['Danish','GK']],
+  NL:[['Akshay','FWD'],['Risil','MID'],['Aslah','DEF'],['Thameem','GK'],['Shamil Mannu','DEF'],['Ajas','FWD']],
+  MD:[['Nijin','FWD'],['Ashfique','GK'],['Jahanad','MID'],['Jaseem','FWD'],['Shuhaib Podi','DEF'],['Abhi','FWD']]
+};
+
 const FIX=[[['DW','MD'],['KM','NL'],['JZ','TK']],[['DW','NL'],['MD','TK'],['KM','JZ']],[['DW','TK'],['NL','JZ'],['MD','KM']],[['DW','JZ'],['TK','KM'],['NL','MD']],[['DW','KM'],['JZ','MD'],['TK','NL']]];
 const LIST=[];FIX.forEach((r,ri)=>r.forEach(([h,a],mi)=>LIST.push({id:'R'+(ri+1)+'M'+(mi+1),round:'Round '+(ri+1),home:h,away:a})));
 
@@ -153,9 +163,9 @@ function formView(m){
 }
 function squadsView(){
   return '<p class="mut">Jersey number and name are required for every player. Mark one captain per team.</p>'+KEYS.map(k=>{
-    const rows=S.squadDraft[k]||(S.squadDraft[k]=squad(k).map(p=>({...p})));
-    return `<div class="card"><div class="row"><h3 class="grow">${esc(T[k])}</h3><span class="mut">${rows.length} players</span></div>
-      ${rows.map((p,i)=>`<div class="pl"><input type="number" min="1" max="99" inputmode="numeric" aria-label="Jersey number" placeholder="No." value="${esc(p.no)}" data-k="${k}" data-i="${i}" data-f="no"><input type="text" aria-label="Player name" placeholder="Player name" value="${esc(p.name)}" data-k="${k}" data-i="${i}" data-f="name"><label style="margin:0;display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="cap-${k}" ${p.c?'checked':''} data-k="${k}" data-i="${i}" data-f="c" style="width:20px;height:20px">C</label><label class="mut" style="margin:0"><span class="ghost" style="cursor:pointer;text-decoration:underline">Photo</span><input type="file" accept="image/*" hidden data-photo="${k}" data-i="${i}"></label><button type="button" class="ghost" data-rm="${k}" data-i="${i}" aria-label="Remove player">✕</button></div>`).join('')}
+    const saved=squad(k).length>0;const rows=S.squadDraft[k]||(S.squadDraft[k]=saved?squad(k).map(p=>({...p})):(AUCTION[k]||[]).map(([name,pos])=>({no:'',name,pos,c:false})));
+    return `<div class="card"><div class="row"><h3 class="grow">${esc(T[k])}</h3><span class="mut">${rows.length} players</span></div>${saved?'':'<p class="mut" style="margin:6px 0 0">Names from the auction. Add each jersey number, pick the captain, then Save squad.</p>'}
+      ${rows.map((p,i)=>`<div class="pl"><input type="number" min="1" max="99" inputmode="numeric" aria-label="Jersey number" placeholder="No." value="${esc(p.no)}" data-k="${k}" data-i="${i}" data-f="no"><input type="text" aria-label="Player name" placeholder="Player name" title="${esc(p.pos||'')}" value="${esc(p.name)}" data-k="${k}" data-i="${i}" data-f="name"><label style="margin:0;display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="cap-${k}" ${p.c?'checked':''} data-k="${k}" data-i="${i}" data-f="c" style="width:20px;height:20px">C</label><label class="mut" style="margin:0"><span class="ghost" style="cursor:pointer;text-decoration:underline">Photo</span><input type="file" accept="image/*" hidden data-photo="${k}" data-i="${i}"></label><button type="button" class="ghost" data-rm="${k}" data-i="${i}" aria-label="Remove player">✕</button></div>`).join('')}
       <div class="row" style="margin-top:10px"><button type="button" data-addp="${k}">+ Add player</button><button type="button" class="pri" data-saveq="${k}">Save squad</button></div></div>`}).join('');
 }
 function settingsView(){
@@ -195,7 +205,7 @@ function bind(){
     if(f==='c')inp.onchange=()=>{S.squadDraft[k].forEach((p,j)=>p.c=j===i)};else inp.oninput=()=>{S.squadDraft[k][i][f]=inp.value}});
   on('[data-addp]',el=>{const k=el.dataset.addp;S.squadDraft[k].push({no:'',name:'',c:false});draw()});
   on('[data-rm]',el=>{S.squadDraft[el.dataset.rm].splice(+el.dataset.i,1);draw()});
-  on('[data-saveq]',async el=>{const k=el.dataset.saveq,rows=S.squadDraft[k].map(p=>({no:String(p.no||'').trim(),name:String(p.name||'').trim(),c:!!p.c}));
+  on('[data-saveq]',async el=>{const k=el.dataset.saveq,rows=S.squadDraft[k].map(p=>({no:String(p.no||'').trim(),name:String(p.name||'').trim(),pos:p.pos||'',c:!!p.c}));
     if(rows.some(p=>!p.no||!p.name)){toast('Every player needs a jersey number and a name.');return}
     if(rows.some(p=>!/^\d{1,2}$/.test(p.no))){toast('Jersey numbers must be 1 to 99.');return}
     if(new Set(rows.map(p=>p.no)).size!==rows.length){toast('Two players in '+T[k]+' have the same jersey number.');return}
