@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anyone can read scores, squads and stats.
+    // Only the committee's approved Google accounts can change them.
+    match /{collection}/{docId} {
+      allow read: if collection in ['matches', 'teams'];
+      allow write: if collection in ['matches', 'teams']
+                   && request.auth != null
+                   && request.auth.token.email_verified == true
+                   && request.auth.token.email in [
+                        'ajmal137@gmail.com'
+                      ];
+    }
+  }
+}

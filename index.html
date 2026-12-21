@@ -18,7 +18,7 @@ a{color:#F5C518}a:hover{color:#ffffff}
 @media (max-width:700px){.sec{padding:56px 0}.h2{font-size:40px}.hero-h1{font-size:72px !important}.navlinks{order:3;width:100%;overflow-x:auto;white-space:nowrap;gap:22px !important;padding:12px 0 4px;border-top:1px solid rgba(255,255,255,0.1);scrollbar-width:none}.navlinks a{flex:none;padding:8px 0}.navlinks::-webkit-scrollbar{display:none}}
 </style>
 
-<style>:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}.topbar{position:sticky;top:0;z-index:50;background:rgba(10,15,31,0.94);box-shadow:0 0 0 100vmax rgba(10,15,31,0.94),0 1px 0 100vmax rgba(255,255,255,0.08);clip-path:inset(0 -100vmax -1px);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}html{scroll-padding-top:96px !important}.navlinks a[aria-current]{color:#F5C518 !important}@media (max-width:700px){.topbar{padding-top:12px !important;padding-bottom:6px !important;row-gap:4px !important}.topbar>a[href^="https://www.instagram"]{display:none}html{scroll-padding-top:120px !important}}</style>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}.topbar{position:sticky;top:0;z-index:50;background:rgba(10,15,31,0.94);box-shadow:0 0 0 100vmax rgba(10,15,31,0.94),0 1px 0 100vmax rgba(255,255,255,0.08);clip-path:inset(0 -100vmax -1px);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}html{scroll-padding-top:96px !important}.navlinks a[aria-current]{color:#F5C518 !important}@keyframes upl-pulse{0%,100%{opacity:1}50%{opacity:.25}}.pulse{animation:upl-pulse 1.2s ease-in-out infinite}@media (max-width:700px){.topbar{padding-top:12px !important;padding-bottom:6px !important;row-gap:4px !important}.topbar>a[href^="https://www.instagram"]{display:none}html{scroll-padding-top:120px !important}}</style>
 </head>
 <body>
 <div id="app">
@@ -33,9 +33,11 @@ a{color:#F5C518}a:hover{color:#ffffff}
       <span style="font-size: 13px; font-weight: 600; letter-spacing: 3px; color: #AEB9DA">UNITED PREMIER LEAGUE</span>
     </a>
     <nav class="navlinks" aria-label="Sections" style="display: flex; gap: 28px; font-size: 15px; font-weight: 600">
+      <a href="#live" style="color: #C9D3F2; text-decoration: none">Live</a>
       <a href="#teams" style="color: #C9D3F2; text-decoration: none">Teams</a>
       <a href="#fixtures" style="color: #C9D3F2; text-decoration: none">Fixtures</a>
       <a href="#standings" style="color: #C9D3F2; text-decoration: none">Standings</a>
+      <a href="#stats" style="color: #C9D3F2; text-decoration: none">Stats</a>
       <a href="#format" style="color: #C9D3F2; text-decoration: none">Format</a>
       <a href="#trophies" style="color: #C9D3F2; text-decoration: none">Trophies</a>
       <a href="#organisers" style="color: #C9D3F2; text-decoration: none">Organisers</a>
@@ -73,6 +75,77 @@ a{color:#F5C518}a:hover{color:#ffffff}
     </div>
   </section>
 
+  <section id="live" class="sec">
+    <div class="wrap">
+      <div class="kick">MATCHDAY · SAT, 26 DEC</div>
+      <h2 class="h2" style="margin-top: 10px">Live scores &amp; results</h2>
+      <p style="margin: 0 0 32px; color: #C9D3F2; font-size: 17px; line-height: 1.6; max-width: 720px">Scores, goals and cards update here the moment they happen, so there is no need to refresh. <span style="color: #AEB9DA">{{updatedLabel}}</span></p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start">
+        <div>
+          <template data-for="liveNow" data-as="L">
+            <div style="background: linear-gradient(160deg, #1A2550, #121A33 60%); border: 1px solid rgba(230,57,70,0.55); border-radius: 22px; padding: 26px 26px 28px">
+              <div style="display: flex; justify-content: space-between; align-items: center">
+                <span style="display: inline-flex; align-items: center; gap: 8px; background: #E63946; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 3px; padding: 6px 12px; border-radius: 999px"><span class="pulse" style="width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block"></span>LIVE</span>
+                <span style="font-size: 14px; font-weight: 600; color: #AEB9DA">{{L.round}} · {{L.status}}</span>
+              </div>
+              <div style="margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; text-align: center">
+                <div><img src="{{L.homeLogo}}" alt="" width="72" height="72" style="width: 72px; height: 72px; border-radius: 22%; object-fit: cover; background: #fff; display: block; margin: 0 auto"><div style="margin-top: 10px; font-weight: 800; font-size: 16px">{{L.home}}</div></div>
+                <div style="font-family: Anton, sans-serif; font-size: 72px; line-height: 1; letter-spacing: 2px">{{L.hg}}<span style="color: #AEB9DA; padding: 0 10px">–</span>{{L.ag}}</div>
+                <div><img src="{{L.awayLogo}}" alt="" width="72" height="72" style="width: 72px; height: 72px; border-radius: 22%; object-fit: cover; background: #fff; display: block; margin: 0 auto"><div style="margin-top: 10px; font-weight: 800; font-size: 16px">{{L.away}}</div></div>
+              </div>
+              <div style="margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 8px">
+                <template data-for="L.events" data-as="e">
+                  <div style="display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 15px">
+                    <span style="width: 40px; flex: none; font-family: Anton, sans-serif; font-size: 17px; color: #AEB9DA">{{e.min}}</span>
+                    <span aria-hidden="true" style="{{e.icon}}"></span>
+                    <span style="flex: 1; min-width: 0"><strong>{{e.player}}</strong> <span style="color: #AEB9DA">{{e.extra}}</span></span>
+                    <span style="flex: none; font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #AEB9DA">{{e.team}}</span>
+                  </div>
+                </template>
+                <template data-for="L.noEvents" data-as="z"><div style="padding: 6px 0; font-size: 14px; color: #AEB9DA">No goals or cards yet.</div></template>
+              </div>
+            </div>
+          </template>
+          <template data-for="upNext" data-as="N">
+            <div style="background: #121A33; border-radius: 22px; padding: 26px 26px 28px">
+              <div style="display: flex; justify-content: space-between; align-items: center">
+                <span style="font-size: 13px; font-weight: 800; letter-spacing: 3px; color: #F5C518">{{N.label}}</span>
+                <span style="font-size: 14px; font-weight: 600; color: #AEB9DA">{{N.round}}</span>
+              </div>
+              <div style="margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; text-align: center">
+                <div><img src="{{N.homeLogo}}" alt="" width="64" height="64" style="width: 64px; height: 64px; border-radius: 22%; object-fit: cover; background: #fff; display: block; margin: 0 auto"><div style="margin-top: 10px; font-weight: 800; font-size: 15px">{{N.home}}</div></div>
+                <div style="font-family: Anton, sans-serif; font-size: 40px; color: #AEB9DA">VS</div>
+                <div><img src="{{N.awayLogo}}" alt="" width="64" height="64" style="width: 64px; height: 64px; border-radius: 22%; object-fit: cover; background: #fff; display: block; margin: 0 auto"><div style="margin-top: 10px; font-weight: 800; font-size: 15px">{{N.away}}</div></div>
+              </div>
+              <p style="margin: 22px 0 0; text-align: center; font-size: 14px; color: #AEB9DA">{{N.note}}</p>
+            </div>
+          </template>
+        </div>
+        <div style="background: #121A33; border-radius: 22px; padding: 22px 24px 12px">
+          <h3 style="margin: 0 0 6px; font-family: Anton, sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px">RESULTS</h3>
+          <template data-for="finalRes" data-as="f">
+            <div style="margin-top: 10px; background: #F5C518; color: #0A0F1F; border-radius: 14px; padding: 14px 16px">
+              <div style="font-size: 12px; font-weight: 800; letter-spacing: 3px">FINAL · CHAMPIONS: {{f.champ}}</div>
+              <div style="margin-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); align-items: center; gap: 10px; font-weight: 800; font-size: 15px"><span style="text-align: right">{{f.home}}</span><span style="text-align: center; font-family: Anton, sans-serif; font-size: 24px">{{f.score}}</span><span>{{f.away}}</span></div>
+              <div style="font-size: 13px; font-weight: 600; text-align: center">{{f.pens}}</div>
+            </div>
+          </template>
+          <template data-for="results" data-as="x">
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.08)">
+              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right; font-weight: {{x.hw}}; font-size: 15px; color: {{x.hc}}"><span>{{x.home}}</span><img src="{{x.homeLogo}}" alt="" width="30" height="30" style="width: 30px; height: 30px; border-radius: 22%; object-fit: cover; flex: none; background: #fff"></div>
+              <div style="text-align: center"><div style="font-family: Anton, sans-serif; font-size: 22px; background: #0A0F1F; border-radius: 10px; padding: 4px 0">{{x.score}}</div><div style="margin-top: 4px; font-size: 11px; font-weight: 600; color: #AEB9DA; letter-spacing: 1px">{{x.round}}</div></div>
+              <div style="display: flex; align-items: center; gap: 10px; font-weight: {{x.aw}}; font-size: 15px; color: {{x.ac}}"><img src="{{x.awayLogo}}" alt="" width="30" height="30" style="width: 30px; height: 30px; border-radius: 22%; object-fit: cover; flex: none; background: #fff"><span>{{x.away}}</span></div>
+              <div style="grid-column: 1 / -1; text-align: center; font-size: 13px; color: #AEB9DA; line-height: 1.5">{{x.scorers}}</div>
+            </div>
+          </template>
+          <template data-for="noResults" data-as="z">
+            <p style="margin: 8px 0 14px; color: #AEB9DA; font-size: 15px; line-height: 1.6">{{z.text}}</p>
+          </template>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="teams" class="sec">
     <div class="wrap">
       <div class="kick">THE CONTENDERS</div>
@@ -89,6 +162,12 @@ a{color:#F5C518}a:hover{color:#ffffff}
                 <div style="margin-top: 4px; font-size: 15px; color: #AEB9DA">Owner: <span style="color: #FFFFFF; font-weight: 600">{{t.owner}}</span></div>
               </div>
             </div>
+            <div style="padding: 0 26px 22px">
+              <template data-for="t.squad" data-as="p">
+                <div style="display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.07); font-size: 15px"><span style="width: 26px; flex: none; color: #AEB9DA; font-weight: 800; align-self: center">{{p.no}}</span><span style="position: relative; width: 34px; height: 34px; flex: none; border-radius: 50%; background: #24305A; color: #C9D3F2; font-size: 12px; font-weight: 800; display: grid; place-items: center; overflow: hidden">{{p.ini}}<img src="{{p.photo}}" alt="" loading="lazy" onerror="this.remove()" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></span><span style="flex: 1; min-width: 0; font-weight: 600; align-self: center">{{p.name}}</span><span style="flex: none; color: #F5C518; font-size: 13px; font-weight: 800; align-self: center">{{p.tag}}</span></div>
+              </template>
+              <template data-for="t.noSquad" data-as="z"><div style="padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 14px; color: #AEB9DA">Squad list coming soon.</div></template>
+            </div>
           </div>
         </template>
       </div>
@@ -102,7 +181,7 @@ a{color:#F5C518}a:hover{color:#ffffff}
       <div style="margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px">
         <div style="background: #121A33; border-radius: 18px; padding: 28px"><div style="font-family: Anton, sans-serif; font-size: 44px; color: #F5C518">01</div><h3 style="margin: 8px 0 8px; font-size: 20px">League stage</h3><p style="margin: 0; color: #C9D3F2; line-height: 1.6">Round robin: all six teams play each other. Win 3 points, draw 1.</p></div>
         <div style="background: #121A33; border-radius: 18px; padding: 28px"><div style="font-family: Anton, sans-serif; font-size: 44px; color: #F5C518">02</div><h3 style="margin: 8px 0 8px; font-size: 20px">The final</h3><p style="margin: 0; color: #C9D3F2; line-height: 1.6">The top two in the table meet in the final. A drawn final goes to penalties.</p></div>
-        <div style="background: #121A33; border-radius: 18px; padding: 28px"><div style="font-family: Anton, sans-serif; font-size: 44px; color: #F5C518">03</div><h3 style="margin: 8px 0 8px; font-size: 20px">Match time</h3><p style="margin: 0; color: #C9D3F2; line-height: 1.6">10 minutes each half. Teams level on points are split by goal difference, then goals scored.</p></div>
+        <div style="background: #121A33; border-radius: 18px; padding: 28px"><div style="font-family: Anton, sans-serif; font-size: 44px; color: #F5C518">03</div><h3 style="margin: 8px 0 8px; font-size: 20px">Match time</h3><p style="margin: 0; color: #C9D3F2; line-height: 1.6">5 a side, 10 minutes each half. Teams level on points are split by goal difference, goals scored, head-to-head, fewest goals conceded, then fewest yellow cards.</p></div>
       </div>
     </div>
   </section>
@@ -141,7 +220,7 @@ a{color:#F5C518}a:hover{color:#ffffff}
     <div class="wrap">
       <div class="kick">LEAGUE TABLE</div>
       <h2 class="h2" style="margin-top: 10px">Standings</h2>
-      <p style="margin: 0 0 28px; color: #C9D3F2; font-size: 17px; line-height: 1.6">Win 3 points, draw 1. Ties split by goal difference, then goals scored. The top two go to the final.</p>
+      <p style="margin: 0 0 28px; color: #C9D3F2; font-size: 17px; line-height: 1.6">Win 3 points, draw 1. Ties split by goal difference, goals scored, head-to-head, fewest conceded, then fewest yellow cards. The top two go to the final.</p>
       <div style="overflow-x: auto; background: #121A33; border-radius: 18px">
         <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 16px">
           <thead>
@@ -167,6 +246,36 @@ a{color:#F5C518}a:hover{color:#ffffff}
         </table>
       </div>
       <p style="margin: 14px 0 0; font-size: 14px; color: #AEB9DA">Once matches begin, the top two are highlighted. Updated after every match.</p>
+    </div>
+  </section>
+
+  <section id="stats" class="sec">
+    <div class="wrap">
+      <div class="kick">PLAYER STATS</div>
+      <h2 class="h2" style="margin-top: 10px">Goals, assists &amp; cards</h2>
+      <p style="margin: 0 0 28px; color: #C9D3F2; font-size: 17px; line-height: 1.6">Every goal, assist and card from the tournament, updated live.</p>
+      <div style="overflow-x: auto; background: #121A33; border-radius: 18px">
+        <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 16px">
+          <thead>
+            <tr style="color: #AEB9DA; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center">
+              <th scope="col" style="padding: 18px 12px 14px 24px; text-align: left; width: 44px">#</th>
+              <th scope="col" style="padding: 18px 12px 14px; text-align: left">PLAYER</th>
+              <th scope="col" style="padding: 18px 10px 14px; color: #F5C518">GOALS</th><th scope="col" style="padding: 18px 10px 14px">ASSISTS</th>
+              <th scope="col" style="padding: 18px 10px 14px">YELLOW</th><th scope="col" style="padding: 18px 24px 14px 10px">RED</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template data-for="stats" data-as="q">
+              <tr style="border-top: 1px solid rgba(255,255,255,0.08); text-align: center">
+                <td style="padding: 14px 12px 14px 24px; text-align: left; font-family: Anton, sans-serif; font-size: 18px">{{q.pos}}</td>
+                <th scope="row" style="padding: 14px 12px; text-align: left; font-weight: 800"><span style="display: inline-flex; align-items: center; gap: 12px"><span style="position: relative; width: 36px; height: 36px; flex: none; border-radius: 50%; background: {{q.color}}; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; overflow: hidden">{{q.ini}}<img src="{{q.photo}}" alt="" loading="lazy" onerror="this.remove()" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></span><span>{{q.name}}<span style="display: block; font-size: 12px; font-weight: 600; color: #AEB9DA; letter-spacing: 1px">{{q.team}}</span></span></span></th>
+                <td style="padding: 14px 10px; font-family: Anton, sans-serif; font-size: 22px; color: #F5C518">{{q.g}}</td><td style="padding: 14px 10px">{{q.a}}</td><td style="padding: 14px 10px">{{q.y}}</td><td style="padding: 14px 24px 14px 10px">{{q.r}}</td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <template data-for="noStats" data-as="z"><p style="margin: 0; padding: 4px 24px 22px; color: #AEB9DA; font-size: 15px">Player stats appear here once the first match kicks off.</p></template>
+      </div>
     </div>
   </section>
 
@@ -216,107 +325,124 @@ a{color:#F5C518}a:hover{color:#ffffff}
 </div>
 <script>
 {
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const app=document.getElementById('app');
 const shell=app.innerHTML;
+// ---------- static tournament data ----------
+const T={
+  DW:{name:'Dream World',color:'#D7262E',logo:'logo-dream-world.jpg',owner:'Yashid',ring:'#D7262E'},
+  KM:{name:'KM Traders',color:'#F07A1A',logo:'logo-km-traders.jpg',owner:'Nizar',ring:'#F07A1A'},
+  JZ:{name:'Jamaicanz FC',color:'#C9A500',logo:'logo-jamaicanz.jpg',owner:'Rizvan',ring:'#0F3D22'},
+  TK:{name:'Turbo King',color:'#1F4FBF',logo:'logo-turbo-king.jpg',owner:'Masood',ring:'#1F4FBF'},
+  NL:{name:'Next Level',color:'#1E9E4A',logo:'logo-next-level.jpg',owner:'Saufudheen',ring:'#1E9E4A'},
+  MD:{name:'Moto Drift',color:'#3A3A3A',logo:'logo-moto-drift.jpg',owner:'Habeeb',ring:'#FFFFFF'}
+};
+const KEYS=Object.keys(T);
+const FIX=[[['DW','MD'],['KM','NL'],['JZ','TK']],[['DW','NL'],['MD','TK'],['KM','JZ']],[['DW','TK'],['NL','JZ'],['MD','KM']],[['DW','JZ'],['TK','KM'],['NL','MD']],[['DW','KM'],['JZ','MD'],['TK','NL']]];
+// live data from Firebase (filled by the module script below)
+window.UPL={matches:{},teams:{},updated:null};
+const S=window.UPL;
+const ini=n=>String(n||'').trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();
+const photo=(k,no)=>'players/'+k+'-'+no+'.jpg';
+function league(){const out=[];FIX.forEach((r,ri)=>r.forEach(([h,a],mi)=>{const id='R'+(ri+1)+'M'+(mi+1);const d=S.matches[id]||{};out.push({...d,id,round:'ROUND '+(ri+1),home:h,away:a,events:d.events||[]})}));return out}
+function final(){const d=S.matches.F||{};return {...d,id:'F',round:'FINAL',events:d.events||[]}}
+function score(m){let h=0,a=0;(m.events||[]).forEach(e=>{if(e.t==='goal'){if(e.side==='home')h++;else a++}});return [h,a]}
+function minute(m,now){if(m.status!=='live'||!m.clock)return '';const base=m.half===2?10:0;const el=Math.max(1,Math.floor((now-m.clock)/60000)+1);return el>10?(base+10)+'+'+(el-10)+"'":(base+el)+"'"}
+function sortEv(m){return (m.events||[]).slice().sort((x,y)=>(x.at||0)-(y.at||0))}
+function evRow(m,e){const tk=e.side==='home'?m.home:m.away;const t=T[tk];
+  const icon=e.t==='goal'?'width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #0A0F1F;flex:none;display:inline-block':'width:11px;height:15px;border-radius:2px;flex:none;display:inline-block;background:'+(e.t==='red'?'#E63946':'#F5C518');
+  const extra=e.t==='goal'?(e.og?'(own goal)':(e.assist?'assist: '+e.assist:'')):(e.t==='red'?'red card':'yellow card');
+  return {min:(e.min||'')+"'",icon,player:e.player||'',extra,team:t?t.name.toUpperCase():''}}
 function vals(){
-    const kickoff = Date.parse('2026-12-26T18:00:00+05:30');
-    let ms = Math.max(0, kickoff - Date.now());
-    const pad = (n) => String(n).padStart(2, '0');
-    const d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
-    // Teams and colours. Enter results below as [homeGoals, awayGoals]; null = not played yet.
-    const T = {
-      DW: { name: 'Dream World', color: '#D7262E', logo: 'logo-dream-world.jpg' }, KM: { name: 'KM Traders', color: '#F07A1A', logo: 'logo-km-traders.jpg' },
-      JZ: { name: 'Jamaicanz FC', color: '#F5C518', logo: 'logo-jamaicanz.jpg' }, TK: { name: 'Turbo King', color: '#1F4FBF', logo: 'logo-turbo-king.jpg' },
-      NL: { name: 'Next Level', color: '#1E9E4A', logo: 'logo-next-level.jpg' }, MD: { name: 'Moto Drift', color: '#161616', logo: 'logo-moto-drift.jpg' }
-    };
-    const R = [
-      [['DW', 'MD', null], ['KM', 'NL', null], ['JZ', 'TK', null]],
-      [['DW', 'NL', null], ['MD', 'TK', null], ['KM', 'JZ', null]],
-      [['DW', 'TK', null], ['NL', 'JZ', null], ['MD', 'KM', null]],
-      [['DW', 'JZ', null], ['TK', 'KM', null], ['NL', 'MD', null]],
-      [['DW', 'KM', null], ['JZ', 'MD', null], ['TK', 'NL', null]]
-    ];
-    const st = {};
-    Object.keys(T).forEach((k) => { st[k] = { k, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; });
-    R.flat().forEach(([a, b, sc]) => {
-      if (!sc) return;
-      const A = st[a], B = st[b], x = sc[0], y = sc[1];
-      A.p++; B.p++; A.gf += x; A.ga += y; B.gf += y; B.ga += x;
-      if (x > y) { A.w++; B.l++; A.pts += 3; } else if (x < y) { B.w++; A.l++; B.pts += 3; } else { A.d++; B.d++; A.pts++; B.pts++; }
-    });
-    const order = Object.keys(T);
-    const started = R.flat().some((x) => x[2]);
-    const table = Object.values(st)
-      .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf) || (order.indexOf(a.k) - order.indexOf(b.k)))
-      .map((r, i) => {
-        const gd = r.gf - r.ga;
-        return { ...r, pos: i + 1, name: T[r.k].name.toUpperCase(), color: T[r.k].color, logo: T[r.k].logo, gd: gd > 0 ? '+' + gd : String(gd),
-          rowBg: started && i < 2 ? 'rgba(245,197,24,0.08)' : 'transparent', posColor: started && i < 2 ? '#F5C518' : '#FFFFFF' };
-      });
-    const rounds = R.map((ms2, i) => ({
-      title: 'ROUND ' + (i + 1),
-      matches: ms2.map(([a, b, sc]) => ({ home: T[a].name.toUpperCase(), away: T[b].name.toUpperCase(), homeColor: T[a].color, awayColor: T[b].color, homeLogo: T[a].logo, awayLogo: T[b].logo,
-        score: sc ? sc[0] + ' – ' + sc[1] : 'VS', scoreColor: sc ? '#FFFFFF' : '#AEB9DA' }))
-    }));
-    return {
-      rounds, table,
-      countLabel: ms > 0 ? 'KICK-OFF IN' : 'MATCHDAY IS HERE',
-      units: [
-        { value: pad(d), label: 'DAYS' }, { value: pad(h), label: 'HOURS' },
-        { value: pad(m), label: 'MINS' }, { value: pad(s), label: 'SECS' }
-      ],
-      teams: [
-        { name: 'DREAM WORLD', owner: 'Yashid', color: '#D7262E', ring: '#D7262E', logo: 'logo-dream-world.jpg' },
-        { name: 'KM TRADERS', owner: 'Nizar', color: '#F07A1A', ring: '#F07A1A', logo: 'logo-km-traders.jpg' },
-        { name: 'JAMAICANZ FC', owner: 'Rizvan', color: '#F5C518', ring: '#0F3D22', logo: 'logo-jamaicanz.jpg' },
-        { name: 'TURBO KING', owner: 'Masood', color: '#1F4FBF', ring: '#1F4FBF', logo: 'logo-turbo-king.jpg' },
-        { name: 'NEXT LEVEL', owner: 'Saufudheen', color: '#1E9E4A', ring: '#1E9E4A', logo: 'logo-next-level.jpg' },
-        { name: 'MOTO DRIFT', owner: 'Habeeb', color: '#161616', ring: '#FFFFFF', logo: 'logo-moto-drift.jpg' }
-      ],
-      board: [
-        { role: 'President', name: 'Ajmal' }, { role: 'Vice President', name: 'Basith' },
-        { role: 'General Secretary', name: 'Jamsheed' }, { role: 'Treasurer', name: 'Jaseem' },
-        { role: 'Tournament Director', name: 'Swalih' }, { role: 'Discipline & Referees Head', name: 'Vyshak' },
-        { role: 'Media & Sponsorship Head', name: 'Amal' }, { role: 'Media & Sponsorship Head', name: 'Asif' }
-      ]
-    };
-  }
+  const now=Date.now();
+  const kickoff=Date.parse('2026-12-26T18:00:00+05:30');
+  let ms=Math.max(0,kickoff-now);const pad=n=>String(n).padStart(2,'0');
+  const d=Math.floor(ms/86400000),h=Math.floor(ms/3600000)%24,mi=Math.floor(ms/60000)%60,se=Math.floor(ms/1000)%60;
+  const L=league(),F=final(),all=L.concat(F.home&&F.away?[F]:[]);
+  // standings
+  const st={};KEYS.forEach(k=>st[k]={k,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,yc:0});
+  const done=L.filter(m=>m.status==='ft');
+  done.forEach(m=>{const [x,y]=score(m),A=st[m.home],B=st[m.away];A.p++;B.p++;A.gf+=x;A.ga+=y;B.gf+=y;B.ga+=x;
+    if(x>y){A.w++;B.l++;A.pts+=3}else if(x<y){B.w++;A.l++;B.pts+=3}else{A.d++;B.d++;A.pts++;B.pts++}
+    m.events.forEach(e=>{if(e.t==='yellow')st[e.side==='home'?m.home:m.away].yc++})});
+  const h2h=(a,b)=>{const m=done.find(m=>(m.home===a&&m.away===b)||(m.home===b&&m.away===a));if(!m)return 0;const [x,y]=score(m);const ga=m.home===a?x:y,gb=m.home===a?y:x;return gb-ga};
+  const started=done.length>0;
+  const table=Object.values(st).sort((a,b)=>(b.pts-a.pts)||((b.gf-b.ga)-(a.gf-a.ga))||(b.gf-a.gf)||h2h(a.k,b.k)||(a.ga-b.ga)||(a.yc-b.yc)||(KEYS.indexOf(a.k)-KEYS.indexOf(b.k)))
+    .map((r,i)=>{const gd=r.gf-r.ga;return {...r,pos:i+1,name:T[r.k].name.toUpperCase(),color:T[r.k].color,logo:T[r.k].logo,gd:gd>0?'+'+gd:String(gd),rowBg:started&&i<2?'rgba(245,197,24,0.08)':'transparent',posColor:started&&i<2?'#F5C518':'#FFFFFF'}});
+  // fixtures
+  const rounds=FIX.map((r,ri)=>({title:'ROUND '+(ri+1),matches:L.filter(m=>m.round==='ROUND '+(ri+1)).map(m=>{const [x,y]=score(m);const on=m.status==='live'||m.status==='ht';const fin=m.status==='ft';
+    return {home:T[m.home].name.toUpperCase(),away:T[m.away].name.toUpperCase(),homeLogo:T[m.home].logo,awayLogo:T[m.away].logo,score:(on||fin)?x+' – '+y:'VS',scoreColor:on?'#FF6B6B':fin?'#FFFFFF':'#AEB9DA'}})}));
+  // live
+  const liveNow=all.filter(m=>m.status==='live'||m.status==='ht').map(m=>{const [x,y]=score(m);const ev=sortEv(m).reverse().map(e=>evRow(m,e));
+    return {round:m.round,status:m.status==='ht'?'Half-time':minute(m,now)+' · '+(m.half===2?'2nd half':'1st half'),home:T[m.home].name.toUpperCase(),away:T[m.away].name.toUpperCase(),homeLogo:T[m.home].logo,awayLogo:T[m.away].logo,hg:x,ag:y,events:ev,noEvents:ev.length?[]:[1]}});
+  let upNext=[];
+  if(!liveNow.length){const nx=L.find(m=>!m.status||m.status==='scheduled')||(F.home&&F.away&&F.status!=='ft'?F:null);
+    if(nx)upNext=[{label:'UP NEXT',round:nx.round,home:T[nx.home].name.toUpperCase(),away:T[nx.away].name.toUpperCase(),homeLogo:T[nx.home].logo,awayLogo:T[nx.away].logo,note:now<kickoff?'First kick-off Sat, 26 Dec at 6:00 PM, Panamkayam':'Kicking off soon'}]}
+  const scorers=(m)=>{const g=sortEv(m).filter(e=>e.t==='goal');return g.map(e=>(e.player||'')+(e.og?' (og)':'')+' '+(e.min||'')+"'").join(' · ')};
+  const results=L.filter(m=>m.status==='ft').sort((a,b)=>(b.ended||0)-(a.ended||0)).map(m=>{const [x,y]=score(m);
+    return {round:m.round,home:T[m.home].name.toUpperCase(),away:T[m.away].name.toUpperCase(),homeLogo:T[m.home].logo,awayLogo:T[m.away].logo,score:x+' – '+y,
+      hw:x>y?'800':'600',aw:y>x?'800':'600',hc:x<y?'#AEB9DA':'#FFFFFF',ac:y<x?'#AEB9DA':'#FFFFFF',scorers:scorers(m)}});
+  let finalRes=[];
+  if(F.status==='ft'&&F.home&&F.away){const [x,y]=score(F);const p=F.pens||[];let w=x>y?F.home:y>x?F.away:(p[0]>p[1]?F.home:p[1]>p[0]?F.away:null);
+    finalRes=[{champ:w?T[w].name.toUpperCase():'TBC',home:T[F.home].name.toUpperCase(),away:T[F.away].name.toUpperCase(),score:x+' – '+y,pens:x===y&&p.length?'Penalties '+p[0]+' – '+p[1]:''}]}
+  // player stats
+  const ps={};
+  all.forEach(m=>(m.events||[]).forEach(e=>{const side=e.t==='goal'&&e.og?(e.side==='home'?'away':'home'):e.side;const tk=side==='home'?m.home:m.away;if(!tk||!e.player)return;
+    const key=tk+'|'+e.player;const r=ps[key]||(ps[key]={tk,name:e.player,no:e.no||'',g:0,a:0,y:0,r:0});
+    if(e.t==='goal'&&!e.og)r.g++;if(e.t==='yellow')r.y++;if(e.t==='red')r.r++;
+    if(e.t==='goal'&&e.assist){const k2=tk+'|'+e.assist;const r2=ps[k2]||(ps[k2]={tk,name:e.assist,no:e.ano||'',g:0,a:0,y:0,r:0});r2.a++}}));
+  const stats=Object.values(ps).filter(r=>r.g||r.a||r.y||r.r).sort((a,b)=>(b.g-a.g)||(b.a-a.a)||(a.r-b.r)||(a.y-b.y)||a.name.localeCompare(b.name))
+    .map((r,i)=>({pos:i+1,name:r.name,team:T[r.tk].name.toUpperCase(),logo:T[r.tk].logo,color:T[r.tk].color,ini:ini(r.name),photo:r.no?photo(r.tk,r.no):'',g:r.g,a:r.a,y:r.y,r:r.r}));
+  const teams=KEYS.map(k=>{const sq=((S.teams[k]||{}).squad||[]).slice().sort((a,b)=>(+a.no||0)-(+b.no||0)).map(p=>({no:p.no,name:p.name,tag:p.c?'CAPTAIN':'',ini:ini(p.name),photo:photo(k,p.no)}));
+    return {name:T[k].name.toUpperCase(),owner:T[k].owner,color:T[k].color==='#3A3A3A'?'#161616':T[k].color==='#C9A500'?'#F5C518':T[k].color,ring:T[k].ring,logo:T[k].logo,squad:sq,noSquad:sq.length?[]:[1]}});
+  const up=S.updated?new Date(S.updated).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
+  return {rounds,table,liveNow,upNext,results,noResults:results.length?[]:[{text:'Results appear here as soon as each match ends.'}],finalRes,stats,noStats:stats.length?[]:[1],teams,
+    updatedLabel:up?'Last update '+up+'.':'',
+    countLabel:ms>0?'KICK-OFF IN':'MATCHDAY IS HERE',
+    units:[{value:pad(d),label:'DAYS'},{value:pad(h),label:'HOURS'},{value:pad(mi),label:'MINS'},{value:pad(se),label:'SECS'}],
+    board:[{role:'President',name:'Ajmal'},{role:'Vice President',name:'Basith'},{role:'General Secretary',name:'Jamsheed'},{role:'Treasurer',name:'Jaseem'},{role:'Tournament Director',name:'Swalih'},{role:'Discipline & Referees Head',name:'Vyshak'},{role:'Media & Sponsorship Head',name:'Amal'},{role:'Media & Sponsorship Head',name:'Asif'}]};
+}
+// ---------- tiny template engine (values go in as text, never markup) ----------
 function get(scope,path){return path.split('.').reduce((o,k)=>o==null?o:o[k],scope)}
 function fill(root,scope){
   [...root.querySelectorAll('template[data-for]')].forEach(t=>{
-    const list=get(scope,t.dataset.for)||[];
-    const frag=document.createDocumentFragment();
-    list.forEach(item=>{
-      const box=document.createElement('template');
-      box.innerHTML=t.innerHTML;
-      fill(box.content,Object.assign({},scope,{[t.dataset.as]:item}));
-      frag.appendChild(box.content);
-    });
-    t.replaceWith(frag);
-  });
+    const list=get(scope,t.dataset.for)||[];const frag=document.createDocumentFragment();
+    list.forEach(item=>{const box=document.createElement('template');box.innerHTML=t.innerHTML;fill(box.content,Object.assign({},scope,{[t.dataset.as]:item}));frag.appendChild(box.content)});
+    t.replaceWith(frag)});
   const sub=s=>s.replace(/\{\{\s*([\w.]+)\s*\}\}/g,(_,p)=>get(scope,p)??'');
-  const walk=n=>{
-    if(n.nodeType===3){if(n.nodeValue.includes('{{'))n.nodeValue=sub(n.nodeValue);return}
-    if(n.nodeType===1){if(n.tagName==='TEMPLATE')return;for(const a of n.attributes)if(a.value.includes('{{'))a.value=sub(a.value)}
-    n.childNodes.forEach(walk);
-  };
+  const walk=n=>{if(n.nodeType===3){if(n.nodeValue.includes('{{'))n.nodeValue=sub(n.nodeValue);return}
+    if(n.nodeType===1){if(n.tagName==='TEMPLATE')return;for(const a of [...n.attributes])if(a.value.includes('{{')){const v=sub(a.value);if(a.name==='src'&&!v)n.removeAttribute('src');else a.value=v}}
+    n.childNodes.forEach(walk)};
   walk(root);
 }
-function render(){app.innerHTML=shell;fill(app,vals())}
+let io;
+function post(){
+  const lab=[...document.querySelectorAll('.kick')].find(k=>/KICK-OFF IN|MATCHDAY IS HERE/.test(k.textContent));
+  if(lab)lab.parentElement.querySelectorAll('div[style*="font-size: 48px"]').forEach(e=>e.setAttribute('data-u',''));
+  const links=[...document.querySelectorAll('.navlinks a')];if(io)io.disconnect();
+  io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))})},{rootMargin:'-40% 0px -55% 0px'});
+  links.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)io.observe(s)});
+}
+function render(){const y=scrollY;app.innerHTML=shell;fill(app,vals());post();if(Math.abs(scrollY-y)>2)scrollTo(0,y)}
+let q=0;window.UPL.render=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;render()})};
 render();
-const mq=matchMedia('(prefers-reduced-motion: reduce)');
-let timer;
+const mq=matchMedia('(prefers-reduced-motion: reduce)');let timer;
 const units=()=>{const v=vals();document.querySelectorAll('[data-u]').forEach((e,i)=>e.textContent=v.units[i].value)};
 const sync=()=>{clearInterval(timer);if(!mq.matches)timer=setInterval(units,1000);units()};
-// tag the countdown numbers so we can tick them without re-rendering the page
-{const lab=[...document.querySelectorAll('.kick')].find(k=>/KICK-OFF IN|MATCHDAY/.test(k.textContent));
- if(lab){lab.parentElement.querySelectorAll('div[style*="font-size: 48px"]').forEach(e=>e.setAttribute('data-u',''))}}
 mq.addEventListener('change',sync);sync();
-{const links=[...document.querySelectorAll('.navlinks a')];
- const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-40% 0px -55% 0px'});
- links.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)io.observe(s)});}
-
+// keep the live minute moving
+setInterval(()=>{if(Object.values(S.matches).some(m=>m.status==='live'))window.UPL.render()},20000);
+}
+</script>
+<script type="module">
+import {FIREBASE_CONFIG} from './config.js';
+if(FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey){
+  try{
+    const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const {getFirestore,collection,onSnapshot}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const db=getFirestore(initializeApp(FIREBASE_CONFIG));
+    onSnapshot(collection(db,'matches'),snap=>{const m={};snap.forEach(d=>m[d.id]=d.data());window.UPL.matches=m;window.UPL.updated=Date.now();window.UPL.render()});
+    onSnapshot(collection(db,'teams'),snap=>{const t={};snap.forEach(d=>t[d.id]=d.data());window.UPL.teams=t;window.UPL.render()});
+  }catch(e){console.warn('Live data unavailable',e)}
 }
 </script>
 </body>

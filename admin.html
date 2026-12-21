@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPL admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0A0F1F;--card:#121A33;--line:rgba(255,255,255,0.1);--mut:#AEB9DA;--gold:#F5C518;--red:#E63946}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:5;background:rgba(10,15,31,.96);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font:400 24px Anton,sans-serif;letter-spacing:1px;flex:1;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:16px 16px 80px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#1B2546;padding:8px 14px;font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--gold);color:#0A0F1F;border-color:var(--gold)}
+button.red{background:var(--red);border-color:var(--red)}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=number],input[type=password]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0E1530;padding:8px 10px;font-size:16px;width:100%}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button[aria-pressed=true]{background:#fff;color:#0A0F1F}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.mut{color:var(--mut);font-size:14px}
+.pill{font-size:12px;font-weight:800;letter-spacing:1px;padding:3px 9px;border-radius:999px;background:#24305A;color:var(--mut)}
+.pill.live{background:var(--red);color:#fff}.pill.ht{background:#F07A1A;color:#fff}.pill.ft{background:#1E9E4A;color:#fff}
+.match{width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;background:#0E1530;margin-top:8px}
+.big{font:400 64px/1 Anton,sans-serif;text-align:center;letter-spacing:2px}
+.teams2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ev{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:#fff;flex:none}.yc{width:11px;height:15px;border-radius:2px;background:var(--gold);flex:none}.rc{width:11px;height:15px;border-radius:2px;background:var(--red);flex:none}
+.pl{display:grid;grid-template-columns:70px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ph{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#24305A}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#0A0F1F;font-weight:700;padding:12px 18px;border-radius:12px;max-width:92vw;display:none;z-index:9}
+h2{font:400 26px Anton,sans-serif;letter-spacing:1px;margin:18px 0 4px}
+h3{margin:0;font-size:17px}
+</style>
+</head>
+<body>
+<header>
+  <h1>UPL ADMIN</h1>
+  <span id="who" class="mut"></span>
+  <button id="authBtn" type="button">Sign in</button>
+</header>
+<main id="main"><p class="mut">Loading…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+import {FIREBASE_CONFIG,GITHUB_REPO} from './config.js';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const toast=(m)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const T={DW:'Dream World',KM:'KM Traders',JZ:'Jamaicanz FC',TK:'Turbo King',NL:'Next Level',MD:'Moto Drift'};
+const KEYS=Object.keys(T);
+const FIX=[[['DW','MD'],['KM','NL'],['JZ','TK']],[['DW','NL'],['MD','TK'],['KM','JZ']],[['DW','TK'],['NL','JZ'],['MD','KM']],[['DW','JZ'],['TK','KM'],['NL','MD']],[['DW','KM'],['JZ','MD'],['TK','NL']]];
+const LIST=[];FIX.forEach((r,ri)=>r.forEach(([h,a],mi)=>LIST.push({id:'R'+(ri+1)+'M'+(mi+1),round:'Round '+(ri+1),home:h,away:a})));
+
+if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){$('#main').innerHTML='<div class="card"><h3>Firebase is not connected yet</h3><p class="mut">Add the Firebase web config to config.js, then reload this page.</p></div>';$('#authBtn').hidden=true;throw new Error('no config')}
+
+const V='10.12.2';
+const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+const {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,arrayUnion,arrayRemove}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const fb=initializeApp(FIREBASE_CONFIG);const auth=getAuth(fb);const db=getFirestore(fb);
+
+const S={user:null,matches:{},teams:{},view:'matches',open:null,form:null,squadDraft:{}};
+let confirmKey=null,confirmT,pending=false;
+// don't redraw under someone who is typing or filling the goal/card form
+function soft(){const a=document.activeElement;if(S.form||(a&&/^(INPUT|SELECT)$/.test(a.tagName))){pending=true;return}draw()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!S.form){const a=document.activeElement;if(!(a&&/^(INPUT|SELECT)$/.test(a.tagName))){pending=false;draw()}}},50));
+function confirmTap(key){if(confirmKey===key){confirmKey=null;return true}confirmKey=key;clearTimeout(confirmT);confirmT=setTimeout(()=>{confirmKey=null;draw()},3000);draw();return false}
+
+$('#authBtn').onclick=async()=>{
+  if(S.user){await signOut(auth);return}
+  const p=new GoogleAuthProvider();
+  try{await signInWithPopup(auth,p)}catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,p);else toast('Sign-in failed: '+(e.code||e.message))}
+};
+onAuthStateChanged(auth,u=>{S.user=u;$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
+onSnapshot(collection(db,'matches'),s=>{const m={};s.forEach(d=>m[d.id]=d.data());S.matches=m;soft()},e=>toast('Could not load matches: '+e.code));
+onSnapshot(collection(db,'teams'),s=>{const t={};s.forEach(d=>t[d.id]=d.data());S.teams=t;soft()},e=>toast('Could not load squads: '+e.code));
+
+const mdata=id=>{const base=LIST.find(x=>x.id===id)||{id:'F',round:'Final'};const d=S.matches[id]||{};return {...base,...d,home:d.home||base.home,away:d.away||base.away,events:d.events||[]}};
+const score=m=>{let h=0,a=0;m.events.forEach(e=>{if(e.t==='goal')e.side==='home'?h++:a++});return [h,a]};
+const curMin=m=>{if(m.status==='ht')return m.half===2?20:10;if(m.status!=='live'||!m.clock)return m.status==='ft'?20:1;const base=m.half===2?10:0;return base+Math.max(1,Math.floor((Date.now()-m.clock)/60000)+1)};
+const squad=k=>((S.teams[k]||{}).squad||[]).slice().sort((a,b)=>(+a.no)-(+b.no));
+const fail=e=>toast(e.code==='permission-denied'?'Not allowed: this Google account is not a UPL admin.':'Save failed: '+(e.code||e.message));
+async function saveMatch(id,patch){const m=mdata(id);try{await setDoc(doc(db,'matches',id),{home:m.home||null,away:m.away||null,round:m.round,...patch},{merge:true})}catch(e){fail(e)}}
+
+function draw(){
+  const main=$('#main');
+  if(!S.user){main.innerHTML='<div class="card"><h3>Sign in to manage UPL Season 4</h3><p class="mut">Use the Google account the committee approved. Others can look but cannot save.</p><button class="pri" type="button" id="si">Sign in with Google</button></div>';$('#si').onclick=()=>$('#authBtn').click();return}
+  const tabs=`<div class="tabs" role="group" aria-label="Sections">${[['matches','Matches'],['squads','Squads'],['settings','Photos & settings']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(S.view==='matches')body=S.open?matchView():matchList();
+  else if(S.view==='squads')body=squadsView();
+  else body=settingsView();
+  main.innerHTML=tabs+body;
+  main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.view=b.dataset.tab;S.open=null;S.form=null;draw()});
+  bind();
+}
+
+function pill(st){return st==='live'?'<span class="pill live">LIVE</span>':st==='ht'?'<span class="pill ht">HALF-TIME</span>':st==='ft'?'<span class="pill ft">FULL TIME</span>':'<span class="pill">NOT STARTED</span>'}
+function matchList(){
+  let h='';
+  FIX.forEach((r,ri)=>{h+=`<h2>ROUND ${ri+1}</h2>`;LIST.filter(x=>x.round==='Round '+(ri+1)).forEach(x=>{const m=mdata(x.id),[a,b]=score(m);
+    h+=`<button type="button" class="match" data-open="${x.id}"><span><strong>${esc(T[m.home])}</strong> vs <strong>${esc(T[m.away])}</strong><br>${pill(m.status)}</span><span style="font:400 28px Anton,sans-serif;align-self:center">${m.status?a+' – '+b:''}</span></button>`})});
+  const F=mdata('F'),[fa,fb2]=score(F);
+  h+=`<h2>FINAL</h2><div class="card"><div class="teams2"><div><label for="fh">Team 1</label><select id="fh">${opts(F.home)}</select></div><div><label for="fa">Team 2</label><select id="fa">${opts(F.away)}</select></div></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="saveFinal">Save final teams</button>${F.home&&F.away&&S.matches.F&&S.matches.F.home?`<button type="button" class="pri" data-open="F">Open final ${F.status?fa+' – '+fb2:''}</button>`:''}</div></div>`;
+  return h;
+}
+function opts(v){return '<option value="">Choose…</option>'+KEYS.map(k=>`<option value="${k}"${v===k?' selected':''}>${esc(T[k])}</option>`).join('')}
+
+function matchView(){
+  const m=mdata(S.open),[a,b]=score(m);
+  const st=m.status||'scheduled';
+  const ctl=st==='scheduled'?`<button type="button" class="pri" data-st="start1">Start 1st half (go live)</button>`
+    :st==='live'&&m.half!==2?`<button type="button" class="pri" data-st="ht">Half-time</button>`
+    :st==='ht'?`<button type="button" class="pri" data-st="start2">Start 2nd half</button>`
+    :st==='live'?`<button type="button" class="pri" data-st="ft">Full time</button>`
+    :`<button type="button" data-st="reopen">Reopen match</button>`;
+  const ev=m.events.slice().sort((x,y)=>(y.at||0)-(x.at||0)).map(e=>`<div class="ev"><span style="width:40px;font:400 18px Anton,sans-serif;color:var(--mut)">${esc(e.min)}'</span><span class="${e.t==='goal'?'dot':e.t==='red'?'rc':'yc'}" aria-hidden="true"></span><span class="grow"><strong>${esc(e.player)}</strong> <span class="mut">${e.t==='goal'?(e.og?'own goal':e.assist?'assist: '+esc(e.assist):'goal'):e.t==='red'?'red card':'yellow card'} · ${esc(T[e.side==='home'?m.home:m.away])}</span></span><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Delete this event">${confirmKey==='del'+e.id?'Tap again':'Delete'}</button></div>`).join('')||'<p class="mut">No goals or cards yet.</p>';
+  const side=(sd,k)=>`<div><h3 style="margin-bottom:8px">${esc(T[k])}</h3><div style="display:grid;gap:8px"><button type="button" data-add="goal" data-side="${sd}">+ Goal</button><button type="button" data-add="yellow" data-side="${sd}">Yellow card</button><button type="button" data-add="red" data-side="${sd}">Red card</button></div></div>`;
+  const pens=S.open==='F'&&st==='ft'&&a===b?`<div class="card"><h3>Penalties (final)</h3><div class="teams2"><div><label for="p1">${esc(T[m.home])}</label><input id="p1" type="number" min="0" inputmode="numeric" value="${esc((m.pens||[])[0]??'')}"></div><div><label for="p2">${esc(T[m.away])}</label><input id="p2" type="number" min="0" inputmode="numeric" value="${esc((m.pens||[])[1]??'')}"></div></div><button type="button" id="savePens" style="margin-top:10px">Save penalties</button></div>`:'';
+  return `<button type="button" class="ghost" id="back">← All matches</button>
+  <div class="card"><div class="row"><span class="grow mut">${esc(m.round)}</span>${pill(st)}<span class="mut">${st==='live'?curMin(m)+"' · "+(m.half===2?'2nd half':'1st half'):''}</span></div>
+    <div class="teams2" style="margin-top:10px;text-align:center"><strong>${esc(T[m.home])}</strong><strong>${esc(T[m.away])}</strong></div>
+    <div class="big">${a} – ${b}</div>
+    <div class="row" style="margin-top:12px;justify-content:center">${ctl}<button type="button" class="ghost" data-st="reset">${confirmKey==='reset'?'Tap again to clear match':'Reset match'}</button></div></div>
+  ${S.form?formView(m):`<div class="card teams2">${side('home',m.home)}${side('away',m.away)}</div>`}
+  ${pens}
+  <div class="card"><h3>Match events</h3>${ev}</div>`;
+}
+function formView(m){
+  const f=S.form,team=f.side==='home'?m.home:m.away,opp=f.side==='home'?m.away:m.home;
+  const from=f.t==='goal'&&f.og?opp:team;
+  const pl=k=>squad(k).map(p=>`<option value="${esc(p.no)}|${esc(p.name)}">${esc(p.no)} · ${esc(p.name)}</option>`).join('');
+  const title=f.t==='goal'?'Goal for '+T[team]:(f.t==='red'?'Red card':'Yellow card')+' · '+T[team];
+  return `<div class="card"><h3>${esc(title)}</h3>
+    ${f.t==='goal'?`<label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#fff"><input type="checkbox" id="og" ${f.og?'checked':''} style="width:22px;height:22px"> Own goal (scored by a ${esc(T[opp])} player)</label>`:''}
+    <label for="pp">${f.t==='goal'?'Scorer':'Player'}</label><select id="pp"><option value="">Choose player…</option>${pl(from)}</select>
+    ${squad(from).length?'':`<p class="mut">No squad saved for ${esc(T[from])} yet. Add it under Squads.</p>`}
+    ${f.t==='goal'&&!f.og?`<label for="as">Assist (optional)</label><select id="as"><option value="">No assist</option>${pl(team)}</select>`:''}
+    <label for="mn">Minute</label><input id="mn" type="number" min="1" max="40" inputmode="numeric" value="${curMin(m)}">
+    <div class="row" style="margin-top:14px"><button type="button" class="pri" id="saveEv">Save</button><button type="button" class="ghost" id="cancelEv">Cancel</button></div></div>`;
+}
+function squadsView(){
+  return '<p class="mut">Jersey number and name are required for every player. Mark one captain per team.</p>'+KEYS.map(k=>{
+    const rows=S.squadDraft[k]||(S.squadDraft[k]=squad(k).map(p=>({...p})));
+    return `<div class="card"><div class="row"><h3 class="grow">${esc(T[k])}</h3><span class="mut">${rows.length} players</span></div>
+      ${rows.map((p,i)=>`<div class="pl"><input type="number" min="1" max="99" inputmode="numeric" aria-label="Jersey number" placeholder="No." value="${esc(p.no)}" data-k="${k}" data-i="${i}" data-f="no"><input type="text" aria-label="Player name" placeholder="Player name" value="${esc(p.name)}" data-k="${k}" data-i="${i}" data-f="name"><label style="margin:0;display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="cap-${k}" ${p.c?'checked':''} data-k="${k}" data-i="${i}" data-f="c" style="width:20px;height:20px">C</label><label class="mut" style="margin:0"><span class="ghost" style="cursor:pointer;text-decoration:underline">Photo</span><input type="file" accept="image/*" hidden data-photo="${k}" data-i="${i}"></label><button type="button" class="ghost" data-rm="${k}" data-i="${i}" aria-label="Remove player">✕</button></div>`).join('')}
+      <div class="row" style="margin-top:10px"><button type="button" data-addp="${k}">+ Add player</button><button type="button" class="pri" data-saveq="${k}">Save squad</button></div></div>`}).join('');
+}
+function settingsView(){
+  let tok='';try{tok=localStorage.getItem('upl_gh_token')||''}catch(e){}
+  return `<div class="card"><h3>Player photos</h3><p class="mut">Photos are saved in the GitHub repository ${esc(GITHUB_REPO)} as players/TEAM-NUMBER.jpg (for example players/DW-10.jpg). The website shows them about a minute after upload, once Vercel redeploys.</p>
+  <p class="mut">To upload from this app, paste a GitHub fine-grained token for this repository with "Contents: Read and write" permission. It stays only in this browser on this device.</p>
+  <label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off" value="${tok?'••••••••':''}" placeholder="github_pat_…">
+  <div class="row" style="margin-top:10px"><button type="button" id="saveTok">Save token</button><button type="button" class="ghost" id="clearTok">Remove token</button></div>
+  <p class="mut">${tok?'A token is saved on this device.':'No token saved. You can also upload photos on github.com into the players folder.'}</p></div>`;
+}
+
+function bind(){
+  const on=(sel,fn)=>document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el));
+  on('[data-open]',el=>{S.open=el.dataset.open;S.form=null;draw();scrollTo(0,0)});
+  on('#back',()=>{S.open=null;S.form=null;draw()});
+  on('#saveFinal',async()=>{const h=$('#fh').value,a=$('#fa').value;if(!h||!a||h===a){toast('Choose two different teams for the final.');return}
+    try{await setDoc(doc(db,'matches','F'),{home:h,away:a,round:'FINAL'},{merge:true});toast('Final teams saved.')}catch(e){fail(e)}});
+  on('[data-st]',async el=>{const id=S.open,m=mdata(id),a=el.dataset.st;
+    if(a==='start1')await saveMatch(id,{status:'live',half:1,clock:Date.now(),events:m.events});
+    if(a==='ht')await saveMatch(id,{status:'ht'});
+    if(a==='start2')await saveMatch(id,{status:'live',half:2,clock:Date.now()});
+    if(a==='ft')await saveMatch(id,{status:'ft',ended:Date.now()});
+    if(a==='reopen')await saveMatch(id,{status:'live',half:2,clock:m.clock||Date.now()});
+    if(a==='reset'){if(!confirmTap('reset'))return;await saveMatch(id,{status:'scheduled',half:1,clock:null,ended:null,events:[],pens:null});toast('Match cleared.')}});
+  on('[data-add]',el=>{S.form={t:el.dataset.add,side:el.dataset.side,og:false};draw()});
+  on('#cancelEv',()=>{S.form=null;pending=false;draw()});
+  const og=$('#og');if(og)og.onchange=()=>{S.form.og=og.checked;draw()};
+  on('#saveEv',async()=>{const m=mdata(S.open),f=S.form;const pv=$('#pp').value;if(!pv){toast('Choose the player.');return}
+    const [no,...nm]=pv.split('|');const ev={id:Math.random().toString(36).slice(2,10),t:f.t,side:f.side,player:nm.join('|'),no,min:Math.max(1,+$('#mn').value||curMin(m)),at:Date.now()};
+    if(f.t==='goal'){ev.og=!!f.og;const as=$('#as');if(as&&as.value){const [ano,...an]=as.value.split('|');ev.assist=an.join('|');ev.ano=ano}}
+    try{await setDoc(doc(db,'matches',S.open),{home:m.home,away:m.away,round:m.round,events:arrayUnion(ev)},{merge:true});S.form=null;pending=false;toast(f.t==='goal'?'Goal saved.':'Card saved.');draw()}catch(e){fail(e)}});
+  on('[data-del]',async el=>{const id=el.dataset.del;if(!confirmTap('del'+id))return;const m=mdata(S.open);const e=m.events.find(x=>x.id===id);if(!e)return;
+    try{await updateDoc(doc(db,'matches',S.open),{events:arrayRemove(e)});toast('Event deleted.')}catch(er){fail(er)}});
+  on('#savePens',async()=>{const p1=+$('#p1').value,p2=+$('#p2').value;await saveMatch('F',{pens:[p1,p2]});toast('Penalties saved.')});
+  // squads
+  document.querySelectorAll('[data-f]').forEach(inp=>{const k=inp.dataset.k,i=+inp.dataset.i,f=inp.dataset.f;
+    if(f==='c')inp.onchange=()=>{S.squadDraft[k].forEach((p,j)=>p.c=j===i)};else inp.oninput=()=>{S.squadDraft[k][i][f]=inp.value}});
+  on('[data-addp]',el=>{const k=el.dataset.addp;S.squadDraft[k].push({no:'',name:'',c:false});draw()});
+  on('[data-rm]',el=>{S.squadDraft[el.dataset.rm].splice(+el.dataset.i,1);draw()});
+  on('[data-saveq]',async el=>{const k=el.dataset.saveq,rows=S.squadDraft[k].map(p=>({no:String(p.no||'').trim(),name:String(p.name||'').trim(),c:!!p.c}));
+    if(rows.some(p=>!p.no||!p.name)){toast('Every player needs a jersey number and a name.');return}
+    if(rows.some(p=>!/^\d{1,2}$/.test(p.no))){toast('Jersey numbers must be 1 to 99.');return}
+    if(new Set(rows.map(p=>p.no)).size!==rows.length){toast('Two players in '+T[k]+' have the same jersey number.');return}
+    try{await setDoc(doc(db,'teams',k),{squad:rows});S.squadDraft[k]=null;toast(T[k]+' squad saved.')}catch(e){fail(e)}});
+  document.querySelectorAll('[data-photo]').forEach(inp=>inp.onchange=()=>uploadPhoto(inp.dataset.photo,+inp.dataset.i,inp.files[0]));
+  on('#saveTok',()=>{const v=$('#tok').value.trim();if(!v||v.startsWith('•')){toast('Paste a token first.');return}try{localStorage.setItem('upl_gh_token',v);toast('Token saved on this device.')}catch(e){toast('This browser cannot store the token.')}draw()});
+  on('#clearTok',()=>{try{localStorage.removeItem('upl_gh_token')}catch(e){}toast('Token removed.');draw()});
+}
+
+async function uploadPhoto(k,i,file){
+  const p=S.squadDraft[k][i];if(!file)return;
+  if(!/^\d{1,2}$/.test(String(p.no||''))){toast('Enter the jersey number first; the photo is saved under it.');return}
+  let tok='';try{tok=localStorage.getItem('upl_gh_token')||''}catch(e){}
+  if(!tok){toast('Add a GitHub token under Photos & settings first.');return}
+  toast('Uploading photo…');
+  try{
+    const img=await createImageBitmap(file);const s=Math.min(img.width,img.height);const c=document.createElement('canvas');c.width=c.height=480;
+    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,480,480);
+    const b64=c.toDataURL('image/jpeg',0.82).split(',')[1];
+    const path=`players/${k}-${p.no}.jpg`,url=`https://api.github.com/repos/${GITHUB_REPO}/contents/${path}`;
+    const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+    let sha;const g=await fetch(url,{headers:H});if(g.ok)sha=(await g.json()).sha;
+    const r=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:`Photo: ${T[k]} #${p.no}`,content:b64,sha})});
+    if(!r.ok)throw new Error(r.status===401||r.status===403?'GitHub refused the token':'GitHub error '+r.status);
+    toast('Photo saved. It shows on the site in about a minute.');
+  }catch(e){toast('Photo upload failed: '+e.message)}
+}
+setInterval(()=>{if(S.open&&mdata(S.open).status==='live'&&!S.form)draw()},30000);
+</script>
+</body>
+</html>
