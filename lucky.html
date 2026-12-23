@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPL Season 4 · Lucky Draw coupons</title>
+<meta name="description" content="Buy UPL Season 4 Christmas lucky draw coupons online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Inter:wght@400;600;800&amp;family=Noto+Sans+Malayalam:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0A0F1F;--card:#121A33;--line:rgba(255,255,255,.12);--mut:#AEB9DA;--gold:#F5C518;--red:#E63946;--green:#1E9E4A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:var(--gold)}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+header a.home{color:#fff;text-decoration:none;font:400 24px Anton,sans-serif;letter-spacing:1px}
+main{max-width:640px;margin:0 auto;padding:20px 18px 80px}
+h1{font:400 44px/1 Anton,sans-serif;letter-spacing:1px;margin:10px 0 6px}
+h2{font:400 26px Anton,sans-serif;letter-spacing:1px;margin:0 0 6px}
+.kick{font-size:12px;font-weight:800;letter-spacing:4px;color:var(--gold)}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 4px}
+input,button{font:inherit;color:inherit}
+input[type=text],input[type=tel],input[type=number]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0E1530;padding:10px 12px;font-size:16px}
+button,.btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#1B2546;padding:10px 16px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff}
+button.pri,.btn.pri{background:var(--gold);color:#0A0F1F;border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:52px;font-size:24px;padding:0}
+.qty input{text-align:center;font:400 28px Anton,sans-serif;max-width:110px}
+.total{font:400 40px Anton,sans-serif;color:var(--gold)}
+.prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.prizes div{background:#0E1530;border-radius:12px;padding:10px;text-align:center;font-size:13px;color:var(--mut)}
+.prizes b{display:block;font:400 22px Anton,sans-serif;color:#fff}
+#qr{background:#fff;border-radius:14px;padding:12px;width:244px;margin:12px auto}
+#qr img,#qr canvas{display:block;width:220px;height:220px}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.status{display:flex;gap:10px;align-items:center;font-weight:800}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none}
+.err{color:#ff9aa2;font-size:14px;font-weight:700;margin-top:8px}
+/* e-coupon */
+.coupon{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 120px;border-radius:16px;overflow:hidden;margin:12px 0;background:linear-gradient(120deg,#3b1d7a,#6a2bb8 55%,#8e3fd6);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.coupon .l{padding:16px 16px 14px}
+.coupon .ml{font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;font-size:15px;line-height:1.3}
+.coupon .ttl{font:400 30px/1 Anton,sans-serif;letter-spacing:1px;color:#FFD84D;margin-top:4px}
+.coupon .pr{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.coupon .pr span{background:#FFD84D;color:#3b1d7a;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px}
+.coupon .meta{margin-top:10px;font-size:12px;color:#e7dbff}
+.coupon .r{background:#fff;color:#3b1d7a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-left:3px dashed #3b1d7a;padding:8px}
+.coupon .r small{font-size:11px;font-weight:800;letter-spacing:2px}
+.coupon .r b{font:400 34px/1 Anton,sans-serif}
+.coupon .r i{font-style:normal;font-size:11px;font-weight:700;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header><a class="home" href="./">UPL S4</a><span class="mut" style="flex:1">Lucky Draw</span><a href="./" class="mut">Back to site</a></header>
+<main id="main"><p class="mut">Loading…</p></main>
+<script src="qrcode.js"></script>
+<script type="module">
+import {FIREBASE_CONFIG} from './config.js';
+const V='10.12.2';
+const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+const {getFirestore,doc,onSnapshot,addDoc,collection,serverTimestamp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const db=getFirestore(initializeApp(FIREBASE_CONFIG));
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const S={cfg:null,qty:1,step:'form',name:'',phone:'',place:'',err:''};
+const orderId=new URLSearchParams(location.search).get('o');
+const mine=()=>{try{return JSON.parse(localStorage.getItem('upl_orders')||'[]')}catch(e){return[]}};
+const remember=id=>{try{const a=mine();if(!a.includes(id))a.unshift(id);localStorage.setItem('upl_orders',JSON.stringify(a.slice(0,20)))}catch(e){}};
+
+let BASE=null;
+const baseImg=()=>BASE||(BASE=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='coupon-base.jpg'}));
+async function couponCanvas(no,o){
+  const img=await baseImg();await document.fonts.ready;
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);
+  x.fillStyle='#111';
+  // stub: coupon number, name and phone written along the printed lines
+  const rot=(cx,cy,txt,font,align='left')=>{x.save();x.translate(cx,cy);x.rotate(-Math.PI/2);x.font=font;x.textAlign=align;x.textBaseline='alphabetic';x.fillText(txt,0,0);x.restore()};
+  rot(104,150,'No. '+no,"800 40px Inter,sans-serif",'center');
+  rot(192,745,o.name.slice(0,22),"700 44px 'Noto Sans Malayalam',Inter,sans-serif");
+  rot(352,735,o.phone,"700 44px Inter,sans-serif");
+  // main coupon: number badge
+  x.fillStyle='#fff';x.strokeStyle='#111';x.lineWidth=6;x.beginPath();x.roundRect(512,40,140,168,16);x.fill();x.stroke();
+  x.fillStyle='#111';x.textAlign='center';x.font="800 22px Inter,sans-serif";x.fillText('COUPON NO',582,84);
+  x.font="400 74px Anton,Inter,sans-serif";x.fillText(String(no),582,162);x.font="800 17px Inter,sans-serif";x.fillText('ONLINE',582,192);
+  
+  return c;
+}
+function orderView(id){
+  $('#main').innerHTML='<p class="mut">Loading your order…</p>';
+  onSnapshot(doc(db,'couponOrders',id),s=>{
+    if(!s.exists()){$('#main').innerHTML='<div class="card"><h2>Order not found</h2><p class="mut">Check the link, or <a href="lucky.html">buy coupons</a>.</p></div>';return}
+    const o=s.data();remember(id);
+    let h=`<div class="kick">YOUR ORDER</div><h1>${o.qty} COUPON${o.qty>1?'S':''} · ₹${o.amount}</h1><p class="mut">${esc(o.name)} · UPI ref ${esc(o.utr)}</p>`;
+    if(o.status==='pending')h+=`<div class="card"><div class="status"><span class="dot"></span>Waiting for confirmation</div><p class="mut">The committee checks your UPI payment and then gives you coupon numbers. Keep this page open or save the link; it updates by itself.</p><button type="button" id="copy">Copy this page's link</button></div>`;
+    else if(o.status==='rejected')h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--red)"></span>Payment not confirmed</div><p class="mut">${esc(o.note||'We could not find this payment.')} Contact JASEEM on 9544923639.</p></div>`;
+    else{h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--green)"></span>Confirmed · good luck!</div><p class="mut">Your coupon numbers are below. The draw is on 26 December at the tournament venue.</p><div id="cps"></div><div class="row"><button class="pri" type="button" id="dl">Download coupons</button><button type="button" id="copy">Copy link</button></div></div>`}
+    $('#main').innerHTML=h;
+    const c=$('#copy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);c.textContent='Link copied'}catch(e){c.textContent=location.href}};
+    const box=$('#cps');const cvs=[];
+    if(box)(async()=>{for(const n of (o.nos||[])){const cv=await couponCanvas(n,o);cv.style.cssText='width:100%;height:auto;display:block;border-radius:10px;margin:10px 0;background:#fff';cv.setAttribute('role','img');cv.setAttribute('aria-label','Lucky draw coupon number '+n);box.appendChild(cv);cvs.push([n,cv])}})();
+    const d=$('#dl');if(d)d.onclick=async()=>{for(const [n,cv] of cvs){const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',0.92);a.download=`UPL-lucky-draw-coupon-${n}.jpg`;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}};
+  },e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
+}
+
+function upiLink(){const c=S.cfg,amt=S.qty*c.price;return `upi://pay?pa=${encodeURIComponent(c.upi)}&pn=${encodeURIComponent(c.payee||'UPL')}&am=${amt}.00&cu=INR&tn=${encodeURIComponent('UPL Lucky Draw x'+S.qty)}`}
+
+function draw(){
+  const c=S.cfg;
+  if(!c){$('#main').innerHTML='<p class="mut">Loading…</p>';return}
+  const prev=mine();
+  const prevH=prev.length?`<p class="mut">Your earlier orders on this phone: ${prev.map((id,i)=>`<a href="lucky.html?o=${encodeURIComponent(id)}">order ${prev.length-i}</a>`).join(' · ')}</p>`:'';
+  if(!c.enabled||!c.upi){$('#main').innerHTML=`<div class="kick">UPL SEASON 4</div><h1>LUCKY DRAW</h1><div class="card"><h2>Online coupons are closed</h2><p class="mut">Coupons are available from committee members at ₹${esc(c.price||20)} each.</p></div>${prevH}`;return}
+  const max=c.maxQty||20,amt=S.qty*c.price;
+  let h=`<div class="kick">UPL SEASON 4 · CHRISTMAS</div><h1>LUCKY DRAW</h1>
+  <p class="ml" lang="ml" style="font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;margin:0">ക്രിസ്മസ് ഫുട്ബോൾ ടൂർണമെന്റ് ലക്കി ഡ്രോ</p>
+  <div class="prizes"><div><b>3 KG</b>1st prize cake<br>Chelvroz</div><div><b>2 KG</b>2nd prize cake<br>Tea Spot</div><div><b>1 KG</b>3rd prize cake<br>Aadi Bakery</div></div><img src="coupon-base.jpg" alt="The UPL Season 4 lucky draw coupon" style="width:100%;border-radius:10px;margin-top:12px;background:#fff">
+  <p class="mut">₹${c.price} per coupon · draw on 26 Dec at the tournament venue, Panamkayam. Online coupons are numbered from 1001.</p>`;
+  if(S.step==='form')h+=`<div class="card"><h2>1 · Your details</h2>
+    <label for="nm">Name</label><input id="nm" type="text" autocomplete="name" value="${esc(S.name)}">
+    <label for="ph">Mobile number</label><input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10 digits" value="${esc(S.phone)}">
+    <label for="pl">Place</label><input id="pl" type="text" value="${esc(S.place)}">
+    <label for="q">How many coupons?</label><div class="qty"><button type="button" id="minus" aria-label="One less">−</button><input id="q" type="number" min="1" max="${max}" value="${S.qty}"><button type="button" id="plus" aria-label="One more">+</button></div>
+    <p style="margin:14px 0 0">Total <span class="total">₹${amt}</span></p>
+    ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
+    <button class="pri" type="button" id="next" style="width:100%;margin-top:12px">Continue to pay ₹${amt}</button></div>`;
+  else h+=`<div class="card"><h2>2 · Pay ₹${amt} by UPI</h2>
+    <p class="mut">Scan with any UPI app (GPay, PhonePe, Paytm), or tap the button on your phone. The amount is filled in.</p>
+    <div id="qr" role="img" aria-label="UPI QR code for ₹${amt} to ${esc(c.upi)}"></div>
+    <p class="mut" style="text-align:center;margin:0">UPI ID: <b style="color:#fff">${esc(c.upi)}</b>${c.payee?' · '+esc(c.payee):''}</p>
+    <div class="row" style="justify-content:center;margin-top:10px"><a class="btn pri" href="${upiLink()}">Pay ₹${amt} with a UPI app</a></div></div>
+    <div class="card"><h2>3 · Enter your UPI reference</h2>
+    <p class="mut">After paying, copy the UPI transaction ID / UTR (12 digits) from your payment app.</p>
+    <label for="utr">UPI transaction ID / UTR</label><input id="utr" type="text" inputmode="numeric" autocomplete="off">
+    ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
+    <div class="row" style="margin-top:12px"><button type="button" id="back">Back</button><button class="pri" type="button" id="submit" style="flex:1">Submit for confirmation</button></div>
+    <p class="mut">${S.qty} coupon${S.qty>1?'s':''} for ${esc(S.name)} (${esc(S.phone)}). Numbers are given once the committee confirms your payment.</p></div>`;
+  h+=prevH;
+  $('#main').innerHTML=h;
+  if(S.step==='form'){
+    const q=$('#q'),save=()=>{S.name=$('#nm').value.trim();S.phone=$('#ph').value.replace(/\D/g,'');S.place=$('#pl').value.trim()};
+    const setQ=v=>{save();S.qty=Math.max(1,Math.min(max,Math.round(+v)||1));draw()};
+    $('#minus').onclick=()=>setQ(S.qty-1);$('#plus').onclick=()=>setQ(S.qty+1);q.onchange=()=>setQ(q.value);
+    $('#next').onclick=()=>{save();setQ(q.value);
+      if(S.name.length<2){S.err='Enter your name.';draw();return}
+      if(!/^[6-9]\d{9}$/.test(S.phone)){S.err='Enter a 10-digit mobile number.';draw();return}
+      S.err='';S.step='pay';draw();scrollTo(0,0)};
+  }else{
+    try{const qr=qrcode(0,'M');qr.addData(upiLink());qr.make();$('#qr').innerHTML=qr.createImgTag(6,0)}catch(e){$('#qr').textContent='QR could not load. Use the UPI ID below.'}
+    $('#back').onclick=()=>{S.step='form';S.err='';draw()};
+    $('#submit').onclick=async()=>{const utr=$('#utr').value.trim().replace(/\s/g,'');
+      if(!/^[A-Za-z0-9]{6,30}$/.test(utr)){S.err='Enter the transaction ID from your UPI app.';draw();$('#utr').value=utr;return}
+      const b=$('#submit');b.disabled=true;b.textContent='Sending…';
+      try{const r=await addDoc(collection(db,'couponOrders'),{name:S.name,phone:S.phone,place:S.place,qty:S.qty,amount:S.qty*c.price,utr,status:'pending',createdAt:serverTimestamp()});
+        remember(r.id);location.href='lucky.html?o='+encodeURIComponent(r.id)}
+      catch(e){S.err='Could not send: '+(e.code||e.message)+'. Try again.';b.disabled=false;b.textContent='Submit for confirmation';const v=utr;draw();$('#utr').value=v}};
+  }
+}
+
+if(orderId)orderView(orderId);
+else onSnapshot(doc(db,'settings','lucky'),s=>{S.cfg=s.exists()?s.data():{enabled:false,price:20};if(S.step==='form'||!S.cfg.enabled)draw()},e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
+</script>
+</body>
+</html>

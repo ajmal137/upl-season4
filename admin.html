@@ -25,7 +25,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=text],input[type=number],input[type=password]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0E1530;padding:8px 10px;font-size:16px;width:100%}
 label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
-.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.ord{border-top:1px solid var(--line);padding:12px 0}.ord .nos{font:400 20px Anton,sans-serif;letter-spacing:1px;color:var(--gold)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.chk input{width:22px;height:22px}
 .tabs button[aria-pressed=true]{background:#fff;color:#0A0F1F}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grow{flex:1}
@@ -77,10 +79,10 @@ if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){$('#main').innerHTML='<div class="
 const V='10.12.2';
 const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
 const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
-const {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,arrayUnion,arrayRemove}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
 const fb=initializeApp(FIREBASE_CONFIG);const auth=getAuth(fb);const db=getFirestore(fb);
 
-const S={user:null,matches:{},teams:{},view:'matches',open:null,form:null,squadDraft:{}};
+const S={user:null,matches:{},teams:{},view:'matches',open:null,form:null,squadDraft:{},lucky:null,orders:[],ofilter:'pending'};
 let confirmKey=null,confirmT,pending=false;
 // don't redraw under someone who is typing or filling the goal/card form
 function soft(){const a=document.activeElement;if(S.form||(a&&/^(INPUT|SELECT)$/.test(a.tagName))){pending=true;return}draw()}
@@ -92,8 +94,10 @@ $('#authBtn').onclick=async()=>{
   const p=new GoogleAuthProvider();
   try{await signInWithPopup(auth,p)}catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,p);else toast('Sign-in failed: '+(e.code||e.message))}
 };
-onAuthStateChanged(auth,u=>{S.user=u;$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
+let unsubOrders=null;
+onAuthStateChanged(auth,u=>{S.user=u;if(unsubOrders){unsubOrders();unsubOrders=null}if(u)unsubOrders=onSnapshot(collection(db,'couponOrders'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>((y.createdAt&&y.createdAt.seconds)||9e9)-((x.createdAt&&x.createdAt.seconds)||9e9));S.orders=a;soft()},e=>{S.orders=null;soft()});$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
 onSnapshot(collection(db,'matches'),s=>{const m={};s.forEach(d=>m[d.id]=d.data());S.matches=m;soft()},e=>toast('Could not load matches: '+e.code));
+onSnapshot(doc(db,'settings','lucky'),s=>{S.lucky=s.exists()?s.data():{};soft()},e=>{});
 onSnapshot(collection(db,'teams'),s=>{const t={};s.forEach(d=>t[d.id]=d.data());S.teams=t;soft()},e=>toast('Could not load squads: '+e.code));
 
 const mdata=id=>{const base=LIST.find(x=>x.id===id)||{id:'F',round:'Final'};const d=S.matches[id]||{};return {...base,...d,home:d.home||base.home,away:d.away||base.away,events:d.events||[]}};
@@ -106,10 +110,11 @@ async function saveMatch(id,patch){const m=mdata(id);try{await setDoc(doc(db,'ma
 function draw(){
   const main=$('#main');
   if(!S.user){main.innerHTML='<div class="card"><h3>Sign in to manage UPL Season 4</h3><p class="mut">Use the Google account the committee approved. Others can look but cannot save.</p><button class="pri" type="button" id="si">Sign in with Google</button></div>';$('#si').onclick=()=>$('#authBtn').click();return}
-  const tabs=`<div class="tabs" role="group" aria-label="Sections">${[['matches','Matches'],['squads','Squads'],['settings','Photos & settings']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs" role="group" aria-label="Sections">${[['matches','Matches'],['squads','Squads'],['lucky','Lucky draw'],['settings','Photos & settings']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(S.view==='matches')body=S.open?matchView():matchList();
   else if(S.view==='squads')body=squadsView();
+  else if(S.view==='lucky')body=luckyView();
   else body=settingsView();
   main.innerHTML=tabs+body;
   main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.view=b.dataset.tab;S.open=null;S.form=null;draw()});
@@ -177,8 +182,52 @@ function settingsView(){
   <p class="mut">${tok?'A token is saved on this device.':'No token saved. You can also upload photos on github.com into the players folder.'}</p></div>`;
 }
 
+function luckyView(){
+  const c=S.lucky||{};const O=S.orders;
+  if(O===null)return '<div class="card"><h3>Lucky draw</h3><p class="mut">This Google account cannot see coupon orders. Only UPL admins can.</p></div>';
+  const ok=O.filter(o=>o.status==='approved'),pend=O.filter(o=>o.status==='pending');
+  const sold=ok.reduce((a,o)=>a+(o.qty||0),0),money=ok.reduce((a,o)=>a+(o.amount||0),0);
+  const list=O.filter(o=>S.ofilter==='all'||o.status===S.ofilter);
+  const when=o=>o.createdAt&&o.createdAt.seconds?new Date(o.createdAt.seconds*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+  const range=n=>!n||!n.length?'':(n.length>1?n[0]+' – '+n[n.length-1]:String(n[0]));
+  return `<div class="card"><h3>Online coupon sales</h3>
+  <div class="row" style="margin-top:8px"><div class="grow"><div class="big" style="font-size:40px;text-align:left">${sold}</div><div class="mut">coupons confirmed</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left">₹${money}</div><div class="mut">received online</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left;color:var(--gold)">${pend.length}</div><div class="mut">waiting to check</div></div></div>
+  <p class="mut">Public page: <a href="lucky.html" target="_blank" style="color:var(--gold)">lucky.html</a>. Next coupon number: <b>${esc(c.next||1001)}</b></p></div>
+  <div class="card"><h3>Orders</h3><div class="tabs" style="margin-top:8px">${[['pending','Waiting'],['approved','Confirmed'],['rejected','Rejected'],['all','All']].map(([k,l])=>`<button type="button" data-of="${k}" aria-pressed="${S.ofilter===k}">${l}</button>`).join('')}</div>
+  ${list.length?list.map(o=>`<div class="ord"><div class="row"><div class="grow"><b>${esc(o.name)}</b> · ${esc(o.phone)}${o.place?' · '+esc(o.place):''}<div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · UTR <b style="color:#fff">${esc(o.utr)}</b> · ${when(o)}</div>${o.nos?`<div class="nos">No. ${range(o.nos)}</div>`:''}${o.note?`<div class="mut">${esc(o.note)}</div>`:''}</div>
+  ${o.status==='pending'?`<button class="pri" type="button" data-appr="${o.id}">Approve</button><button type="button" class="ghost" data-rej="${o.id}">${confirmKey==='rej'+o.id?'Tap again to reject':'Reject'}</button>`:`<span class="pill ${o.status==='approved'?'ft':'live'}">${o.status==='approved'?'CONFIRMED':'REJECTED'}</span>`}</div></div>`).join(''):'<p class="mut">No orders here yet.</p>'}
+  <p class="mut">Before approving, check that a UPI payment with this UTR and amount reached ${esc(c.upi||'your UPI account')}.</p></div>
+  <div class="card"><h3>Settings</h3>
+  <label class="chk"><input type="checkbox" id="lEn" ${c.enabled?'checked':''}> Online coupon sales open</label>
+  <label for="lUpi">UPI ID that receives payments</label><input id="lUpi" type="text" autocomplete="off" value="${esc(c.upi||'')}" placeholder="name@okaxis">
+  <label for="lPay">Name shown in UPI apps</label><input id="lPay" type="text" value="${esc(c.payee||'UPL Season 4')}">
+  <div class="teams2"><div><label for="lPrice">Price per coupon (₹)</label><input id="lPrice" type="number" min="1" value="${esc(c.price||20)}"></div>
+  <div><label for="lMax">Most coupons in one order</label><input id="lMax" type="number" min="1" max="50" value="${esc(c.maxQty||20)}"></div></div>
+  <label for="lNext">Next coupon number</label><input id="lNext" type="number" min="1" value="${esc(c.next||1001)}">
+  <p class="mut">Printed coupons are 1–1000, so online numbers start at 1001. Each approval takes the next numbers in order.</p>
+  <button class="pri" type="button" id="lSave" style="margin-top:8px">Save settings</button></div>`;
+}
+async function approveOrder(id){
+  try{await runTransaction(db,async tx=>{
+    const sref=doc(db,'settings','lucky'),oref=doc(db,'couponOrders',id);
+    const [ss,os]=await Promise.all([tx.get(sref),tx.get(oref)]);
+    const o=os.data();if(!o||o.status!=='pending')throw new Error('Order is no longer waiting.');
+    const start=(ss.exists()&&ss.data().next)||1001;const nos=Array.from({length:o.qty},(_,i)=>start+i);
+    tx.set(sref,{next:start+o.qty},{merge:true});
+    tx.update(oref,{status:'approved',nos,approvedAt:serverTimestamp(),approvedBy:S.user.email});
+  });toast('Approved. Coupon numbers given.')}catch(e){e.code?fail(e):toast(e.message)}
+}
+
 function bind(){
   const on=(sel,fn)=>document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el));
+
+  on('[data-of]',el=>{S.ofilter=el.dataset.of;draw()});
+  on('[data-appr]',el=>{el.disabled=true;approveOrder(el.dataset.appr)});
+  on('[data-rej]',async el=>{const id=el.dataset.rej;if(!confirmTap('rej'+id))return;try{await updateDoc(doc(db,'couponOrders',id),{status:'rejected',note:'Payment not found.',rejectedBy:S.user.email});toast('Order rejected.')}catch(e){fail(e)}});
+  on('#lSave',async()=>{const upi=$('#lUpi').value.trim(),price=Math.round(+$('#lPrice').value),maxQty=Math.round(+$('#lMax').value),next=Math.round(+$('#lNext').value);
+    if($('#lEn').checked&&!/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(upi)){toast('Enter a valid UPI ID, like name@okaxis.');return}
+    if(!(price>0)||!(maxQty>0&&maxQty<=50)||!(next>0)){toast('Check the price, the order limit and the next number.');return}
+    try{await setDoc(doc(db,'settings','lucky'),{enabled:$('#lEn').checked,upi,payee:$('#lPay').value.trim()||'UPL Season 4',price,maxQty,next},{merge:true});toast('Lucky draw settings saved.')}catch(e){fail(e)}});
   on('[data-open]',el=>{S.open=el.dataset.open;S.form=null;draw();scrollTo(0,0)});
   on('#back',()=>{S.open=null;S.form=null;draw()});
   on('#saveFinal',async()=>{const h=$('#fh').value,a=$('#fa').value;if(!h||!a||h===a){toast('Choose two different teams for the final.');return}

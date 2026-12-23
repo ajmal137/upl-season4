@@ -1,16 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anyone can read scores, squads and stats.
-    // Only the committee's approved Google accounts can change them.
-    match /{collection}/{docId} {
-      allow read: if collection in ['matches', 'teams'];
-      allow write: if collection in ['matches', 'teams']
-                   && request.auth != null
-                   && request.auth.token.email_verified == true
-                   && request.auth.token.email in [
-                        'ajmal137@gmail.com'
-                      ];
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ajmal137@gmail.com'];
+    }
+    function lucky() {
+      return get(/databases/$(database)/documents/settings/lucky).data;
+    }
+
+    // Scores, squads and stats: anyone can read, only admins can change.
+    match /matches/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /teams/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Lucky draw settings (UPI ID, price, next coupon number).
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Online coupon orders.
+    // Anyone can place an order (always "pending") and open their own order by its link.
+    // Only admins can list all orders, approve or reject them.
+    match /couponOrders/{id} {
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+      allow create: if lucky().enabled == true
+        && request.resource.data.keys().hasOnly(['name','phone','place','qty','amount','utr','status','createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.place is string && request.resource.data.place.size() <= 60
+        && request.resource.data.utr is string
+        && request.resource.data.utr.matches('^[A-Za-z0-9]{6,30}$')
+        && request.resource.data.qty is int
+        && request.resource.data.qty >= 1 && request.resource.data.qty <= lucky().maxQty
+        && request.resource.data.amount == request.resource.data.qty * lucky().price
+        && request.resource.data.createdAt == request.time;
     }
   }
 }
