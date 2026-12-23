@@ -122,7 +122,7 @@ onSnapshot(collection(db,'teams'),s=>{const t={};s.forEach(d=>t[d.id]=d.data());
 
 const mdata=id=>{const base=LIST.find(x=>x.id===id)||{id:'F',round:'Final'};const d=S.matches[id]||{};return {...base,...d,home:d.home||base.home,away:d.away||base.away,events:d.events||[]}};
 const score=m=>{let h=0,a=0;m.events.forEach(e=>{if(e.t==='goal')e.side==='home'?h++:a++});return [h,a]};
-const curMin=m=>{if(m.status==='ht')return m.half===2?20:10;if(m.status!=='live'||!m.clock)return m.status==='ft'?20:1;const base=m.half===2?10:0;return base+Math.max(1,Math.floor((Date.now()-m.clock)/60000)+1)};
+const curMin=m=>{if(m.status==='ht')return m.half===2?14:7;if(m.status!=='live'||!m.clock)return m.status==='ft'?14:1;const base=m.half===2?7:0;return base+Math.max(1,Math.floor((Date.now()-m.clock)/60000)+1)};
 const squad=k=>((S.teams[k]||{}).squad||[]).slice().sort((a,b)=>(+a.no)-(+b.no));
 const fail=e=>toast(e.code==='permission-denied'?'Not allowed: this Google account is not a UPL admin.':'Save failed: '+(e.code||e.message));
 async function saveMatch(id,patch){const m=mdata(id);try{await setDoc(doc(db,'matches',id),{home:m.home||null,away:m.away||null,round:m.round,...patch},{merge:true})}catch(e){fail(e)}}
@@ -167,7 +167,7 @@ function matchView(){
     :st==='ht'?`<button type="button" class="pri" data-st="start2">Start 2nd half</button>`
     :st==='live'?`<button type="button" class="pri" data-st="ft">Full time</button>`
     :`<button type="button" data-st="reopen">Reopen match</button>`;
-  const ev=m.events.slice().sort((x,y)=>(y.at||0)-(x.at||0)).map(e=>`<div class="ev"><span style="width:40px;font:400 18px Anton,sans-serif;color:var(--mut)">${esc(e.min)}'</span><span class="${e.t==='goal'?'dot':e.t==='red'?'rc':'yc'}" aria-hidden="true"></span><span class="grow"><strong>${esc(e.player)}</strong> <span class="mut">${e.t==='goal'?(e.og?'own goal':e.assist?'assist: '+esc(e.assist):'goal'):e.t==='red'?'red card':'yellow card'} · ${esc(T[e.side==='home'?m.home:m.away])}</span></span><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Delete this event">${confirmKey==='del'+e.id?'Tap again':'Delete'}</button></div>`).join('')||'<p class="mut">No goals or cards yet.</p>';
+  const ev=m.events.slice().sort((x,y)=>(y.at||0)-(x.at||0)).map(e=>`<div class="ev"><span style="width:40px;font:400 18px Anton,sans-serif;color:var(--mut)">${esc(e.min)}'</span><span class="${e.t==='goal'?'dot':e.t==='red'?'rc':'yc'}" aria-hidden="true"></span><span class="grow"><strong>${esc(e.player)}</strong> <span class="mut">${e.t==='goal'?(e.og?'own goal':e.assist?'assist: '+esc(e.assist):'goal'):e.t==='red'?(e.serious?'red card (violence/abuse)':'red card'):'yellow card'} · ${esc(T[e.side==='home'?m.home:m.away])}</span></span><button type="button" class="ghost" data-del="${esc(e.id)}" aria-label="Delete this event">${confirmKey==='del'+e.id?'Tap again':'Delete'}</button></div>`).join('')||'<p class="mut">No goals or cards yet.</p>';
   const side=(sd,k)=>`<div><h3 style="margin-bottom:8px">${esc(T[k])}</h3><div style="display:grid;gap:8px"><button type="button" data-add="goal" data-side="${sd}">+ Goal</button><button type="button" data-add="yellow" data-side="${sd}">Yellow card</button><button type="button" data-add="red" data-side="${sd}">Red card</button></div></div>`;
   const pens=S.open==='F'&&st==='ft'&&a===b?`<div class="card"><h3>Penalties (final)</h3><div class="teams2"><div><label for="p1">${esc(T[m.home])}</label><input id="p1" type="number" min="0" inputmode="numeric" value="${esc((m.pens||[])[0]??'')}"></div><div><label for="p2">${esc(T[m.away])}</label><input id="p2" type="number" min="0" inputmode="numeric" value="${esc((m.pens||[])[1]??'')}"></div></div><button type="button" id="savePens" style="margin-top:10px">Save penalties</button></div>`:'';
   return `<button type="button" class="ghost" id="back">← All matches</button>
@@ -189,6 +189,7 @@ function formView(m){
     <label for="pp">${f.t==='goal'?'Scorer':'Player'}</label><select id="pp"><option value="">Choose player…</option>${pl(from)}</select>
     ${squad(from).length?'':`<p class="mut">No squad saved for ${esc(T[from])} yet. Add it under Squads.</p>`}
     ${f.t==='goal'&&!f.og?`<label for="as">Assist (optional)</label><select id="as"><option value="">No assist</option>${pl(team)}</select>`:''}
+    ${f.t==='red'?`<label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#fff;margin-top:10px"><input type="checkbox" id="serious" ${f.serious?'checked':''} style="width:22px;height:22px"> Violence, abuse of officials or fighting (5 fair play points)</label>`:''}
     <label for="mn">Minute</label><input id="mn" type="number" min="1" max="40" inputmode="numeric" value="${curMin(m)}">
     <div class="row" style="margin-top:14px"><button type="button" class="pri" id="saveEv">Save</button><button type="button" class="ghost" id="cancelEv">Cancel</button></div></div>`;
 }
@@ -320,7 +321,7 @@ function bind(){
   on('#cancelEv',()=>{S.form=null;pending=false;draw()});
   const og=$('#og');if(og)og.onchange=()=>{S.form.og=og.checked;draw()};
   on('#saveEv',async()=>{const m=mdata(S.open),f=S.form;const pv=$('#pp').value;if(!pv){toast('Choose the player.');return}
-    const [no,...nm]=pv.split('|');const ev={id:Math.random().toString(36).slice(2,10),t:f.t,side:f.side,player:nm.join('|'),no,min:Math.max(1,+$('#mn').value||curMin(m)),at:Date.now()};
+    const [no,...nm]=pv.split('|');const ev={id:Math.random().toString(36).slice(2,10),t:f.t,side:f.side,player:nm.join('|'),no,min:Math.max(1,+$('#mn').value||curMin(m)),at:Date.now()};if(f.t==='red'&&$('#serious')&&$('#serious').checked)ev.serious=true;
     if(f.t==='goal'){ev.og=!!f.og;const as=$('#as');if(as&&as.value){const [ano,...an]=as.value.split('|');ev.assist=an.join('|');ev.ano=ano}}
     try{await setDoc(doc(db,'matches',S.open),{home:m.home,away:m.away,round:m.round,events:arrayUnion(ev)},{merge:true});S.form=null;pending=false;toast(f.t==='goal'?'Goal saved.':'Card saved.');draw()}catch(e){fail(e)}});
   on('[data-del]',async el=>{const id=el.dataset.del;if(!confirmTap('del'+id))return;const m=mdata(S.open);const e=m.events.find(x=>x.id===id);if(!e)return;
