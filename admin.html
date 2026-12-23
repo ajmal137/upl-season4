@@ -80,10 +80,11 @@ if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){$('#main').innerHTML='<div class="
 const V='10.12.2';
 const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
 const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
-const {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp,deleteDoc}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
 const fb=initializeApp(FIREBASE_CONFIG);const auth=getAuth(fb);const db=getFirestore(fb);
 
-const S={user:null,matches:{},teams:{},view:'matches',open:null,form:null,squadDraft:{},lucky:null,orders:[],ofilter:'pending'};
+const OWNER='ajmal137@gmail.com';const isOwner=()=>!!(S.user&&S.user.email&&S.user.email.toLowerCase()===OWNER);
+const S={admins:null,user:null,matches:{},teams:{},view:'matches',open:null,form:null,squadDraft:{},lucky:null,orders:[],ofilter:'pending'};
 let confirmKey=null,confirmT,pending=false;
 // don't redraw under someone who is typing or filling the goal/card form
 function soft(){const a=document.activeElement;if(S.form||(a&&/^(INPUT|SELECT)$/.test(a.tagName))){pending=true;return}draw()}
@@ -95,8 +96,8 @@ $('#authBtn').onclick=async()=>{
   const p=new GoogleAuthProvider();
   try{await signInWithPopup(auth,p)}catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,p);else toast('Sign-in failed: '+(e.code||e.message))}
 };
-let unsubOrders=null;
-onAuthStateChanged(auth,u=>{S.user=u;if(unsubOrders){unsubOrders();unsubOrders=null}if(u)unsubOrders=onSnapshot(collection(db,'couponOrders'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>((y.createdAt&&y.createdAt.seconds)||9e9)-((x.createdAt&&x.createdAt.seconds)||9e9));S.orders=a;backfill();soft()},e=>{S.orders=null;soft()});
+let unsubOrders=null,unsubAdmins=null;
+onAuthStateChanged(auth,u=>{S.user=u;if(unsubAdmins){unsubAdmins();unsubAdmins=null}S.admins=null;if(u&&isOwner())unsubAdmins=onSnapshot(collection(db,'admins'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>x.id.localeCompare(y.id));S.admins=a;soft()},e=>{S.admins=[];soft()});if(unsubOrders){unsubOrders();unsubOrders=null}if(u)unsubOrders=onSnapshot(collection(db,'couponOrders'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>((y.createdAt&&y.createdAt.seconds)||9e9)-((x.createdAt&&x.createdAt.seconds)||9e9));S.orders=a;backfill();soft()},e=>{S.orders=null;soft()});
 const filled=new Set();async function backfill(){for(const o of (S.orders||[])){if(filled.has(o.id))continue;filled.add(o.id);try{await setDoc(doc(db,'couponLookup',await sha('upl4:'+o.phone)),{orders:arrayUnion(o.id)},{merge:true})}catch(e){}}}$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
 onSnapshot(collection(db,'matches'),s=>{const m={};s.forEach(d=>m[d.id]=d.data());S.matches=m;soft()},e=>toast('Could not load matches: '+e.code));
 onSnapshot(doc(db,'settings','lucky'),s=>{S.lucky=s.exists()?s.data():{};soft()},e=>{});
@@ -112,11 +113,12 @@ async function saveMatch(id,patch){const m=mdata(id);try{await setDoc(doc(db,'ma
 function draw(){
   const main=$('#main');
   if(!S.user){main.innerHTML='<div class="card"><h3>Sign in to manage UPL Season 4</h3><p class="mut">Use the Google account the committee approved. Others can look but cannot save.</p><button class="pri" type="button" id="si">Sign in with Google</button></div>';$('#si').onclick=()=>$('#authBtn').click();return}
-  const tabs=`<div class="tabs" role="group" aria-label="Sections">${[['matches','Matches'],['squads','Squads'],['lucky','Lucky draw'],['settings','Photos & settings']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs" role="group" aria-label="Sections">${[['matches','Matches'],['squads','Squads'],['lucky','Lucky draw'],['settings','Photos & settings'],...(isOwner()?[['admins','Users']]:[])].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(S.view==='matches')body=S.open?matchView():matchList();
   else if(S.view==='squads')body=squadsView();
   else if(S.view==='lucky')body=luckyView();
+  else if(S.view==='admins'&&isOwner())body=adminsView();
   else body=settingsView();
   main.innerHTML=tabs+body;
   main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.view=b.dataset.tab;S.open=null;S.form=null;draw()});
@@ -184,6 +186,16 @@ function settingsView(){
   <p class="mut">${tok?'A token is saved on this device.':'No token saved. You can also upload photos on github.com into the players folder.'}</p></div>`;
 }
 
+function adminsView(){
+  const list=S.admins;
+  return `<h2>USERS</h2><div class="card"><p class="mut" style="margin-top:0">Users added here can sign in with their Google account and update scores, squads and lucky draw orders. Only the admin (${OWNER}) can add or remove users.</p>
+  <div style="border-top:1px solid var(--line);padding:10px 0"><strong>${OWNER}</strong> <span class="mut">· admin</span></div>
+  ${list===null?'<p class="mut">Loading…</p>':list.map(a=>`<div style="border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><strong>${esc(a.id)}</strong>${a.name?` <span class="mut">· ${esc(a.name)}</span>`:''}</span><button type="button" data-rmadm="${esc(a.id)}">Remove</button></div>`).join('')}
+  <h3 style="margin-top:18px">Add a user</h3>
+  <label for="admEmail">Gmail address</label><input id="admEmail" type="text" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="name@gmail.com">
+  <label for="admName">Name (optional)</label><input id="admName" type="text" maxlength="40" placeholder="e.g. Jaseem">
+  <div class="row" style="margin-top:12px"><button class="pri" type="button" id="admAdd">Add user</button></div></div>`;
+}
 function luckyView(){
   const c=S.lucky||{};const O=S.orders;
   if(O===null)return '<div class="card"><h3>Lucky draw</h3><p class="mut">This Google account cannot see coupon orders. Only UPL admins can.</p></div>';
@@ -223,6 +235,11 @@ async function approveOrder(id){
 }
 
 function bind(){
+  const aa=$('#admAdd');if(aa)aa.onclick=async()=>{const em=$('#admEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(em))return toast('Enter a valid email address');if(em===OWNER)return toast('That is the admin account');
+    try{await setDoc(doc(db,'admins',em),{name:$('#admName').value.trim().slice(0,40),addedBy:S.user.email,addedAt:serverTimestamp()});toast('Added '+em+'. They can sign in now.')}catch(e){fail(e)}};
+  document.querySelectorAll('[data-rmadm]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';return}
+    try{await deleteDoc(doc(db,'admins',b.dataset.rmadm));toast('Removed '+b.dataset.rmadm)}catch(e){fail(e)}});
+
   const on=(sel,fn)=>document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el));
 
   on('[data-of]',el=>{S.ofilter=el.dataset.of;draw()});

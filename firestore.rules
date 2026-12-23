@@ -1,10 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // Main admin: only this account can add or remove other admins.
+    function isOwner() {
+      return signedIn() && request.auth.token.email == 'ajmal137@gmail.com';
+    }
     function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in ['ajmal137@gmail.com'];
+      return isOwner()
+        || (signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
     function lucky() {
       return get(/databases/$(database)/documents/settings/lucky).data;
@@ -27,6 +33,10 @@ service cloud.firestore {
     }
 
     // Mobile number lookup (key = SHA-256 of the number): lets buyers find their coupons later.
+    match /admins/{email} {
+      allow read: if isOwner() || (signedIn() && request.auth.token.email == email);
+      allow write: if isOwner();
+    }
     match /couponLookup/{id} {
       allow get: if true;
       allow list: if false;
