@@ -172,12 +172,12 @@ function draw(){
     ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
     <button class="pri" type="button" id="next" style="width:100%;margin-top:12px">Continue to pay ₹${amt}</button></div>`;
   else h+=`<div class="card"><h2>2 · Pay ₹${amt} by UPI</h2>
-    <p class="mut">Tap your app below, or scan the QR with any UPI app. The amount is filled in.</p>
+    <p class="mut">${c.appPay?"Tap your app below, or scan the QR with any UPI app.":"Scan the QR with any UPI app (Google Pay, PhonePe, Paytm…)."} The amount is filled in.</p>
     <div id="qr" role="img" aria-label="UPI QR code for ₹${amt} to ${esc(c.upi)}"></div>
     <p class="mut" style="text-align:center;margin:0">UPI ID: <b style="color:#fff">${esc(c.upi)}</b>${c.payee?' · '+esc(c.payee):''}</p>
-    <div class="row" style="justify-content:center;margin-top:10px;flex-wrap:wrap">${UPI_APPS.map(a=>`<a class="btn pri" href="${appLink(a)}">${a[0]}</a>`).join('')}<a class="btn" href="${upiLink()}">Other UPI app</a></div>
+    ${c.appPay?`<div class="row" style="justify-content:center;margin-top:10px;flex-wrap:wrap">${UPI_APPS.map(a=>`<a class="btn pri" href="${appLink(a)}">${a[0]}</a>`).join('')}<a class="btn" href="${upiLink()}">Other UPI app</a></div>`:''}
     <div class="row" style="justify-content:center;margin-top:8px"><button type="button" id="cpupi">Copy UPI ID</button></div>
-    <p class="mut" style="text-align:center;font-size:13px">If an app does not open, scan the QR from another phone, or copy the UPI ID and pay ₹${amt} from any app.</p></div>
+    <p class="mut" style="text-align:center;font-size:13px">${c.appPay?`If an app does not open, scan the QR or copy the UPI ID and pay ₹${amt} from any app.`:`On this phone? Take a screenshot of the QR and open it with "Scan QR" → gallery in Google Pay, PhonePe or Paytm. Or copy the UPI ID and pay ₹${amt}.`}</p></div>
     <div class="card"><h2>3 · Enter your UPI reference</h2>
     <p class="mut">After paying, copy the UPI transaction ID / UTR (12 digits) from your payment app.</p>
     <label for="utr">UPI transaction ID / UTR</label><input id="utr" type="text" inputmode="numeric" autocomplete="off">

@@ -213,6 +213,8 @@ function luckyView(){
   <p class="mut">Before approving, check that a UPI payment with this UTR and amount reached ${esc(c.upi||'your UPI account')}.</p></div>
   <div class="card"><h3>Settings</h3>
   <label class="chk"><input type="checkbox" id="lEn" ${c.enabled?'checked':''}> Online coupon sales open</label>
+  <label class="chk"><input type="checkbox" id="lApp" ${c.appPay?'checked':''}> Show "Pay with app" buttons (Google Pay, PhonePe…)</label>
+  <p class="mut" style="margin:2px 0 8px;font-size:13px">Off: buyers see only the QR code and UPI ID. Turn on only with a business UPI ID.</p>
   <label for="lUpi">UPI ID that receives payments</label><input id="lUpi" type="text" autocomplete="off" value="${esc(c.upi||'')}" placeholder="name@okaxis">
   <label for="lPay">Name shown in UPI apps</label><input id="lPay" type="text" value="${esc(c.payee||'UPL Season 4')}">
   <div class="teams2"><div><label for="lPrice">Price per coupon (₹)</label><input id="lPrice" type="number" min="1" value="${esc(c.price||20)}"></div>
@@ -248,7 +250,7 @@ function bind(){
   on('#lSave',async()=>{const upi=$('#lUpi').value.trim(),price=Math.round(+$('#lPrice').value),maxQty=Math.round(+$('#lMax').value),next=Math.round(+$('#lNext').value);
     if($('#lEn').checked&&!/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(upi)){toast('Enter a valid UPI ID, like name@okaxis.');return}
     if(!(price>0)||!(maxQty>0&&maxQty<=50)||!(next>0)){toast('Check the price, the order limit and the next number.');return}
-    try{await setDoc(doc(db,'settings','lucky'),{enabled:$('#lEn').checked,upi,payee:$('#lPay').value.trim()||'UPL Season 4',price,maxQty,next},{merge:true});toast('Lucky draw settings saved.')}catch(e){fail(e)}});
+    try{await setDoc(doc(db,'settings','lucky'),{enabled:$('#lEn').checked,appPay:$('#lApp').checked,upi,payee:$('#lPay').value.trim()||'UPL Season 4',price,maxQty,next},{merge:true});toast('Lucky draw settings saved.')}catch(e){fail(e)}});
   on('[data-open]',el=>{S.open=el.dataset.open;S.form=null;draw();scrollTo(0,0)});
   on('#back',()=>{S.open=null;S.form=null;draw()});
   on('#saveFinal',async()=>{const h=$('#fh').value,a=$('#fa').value;if(!h||!a||h===a){toast('Choose two different teams for the final.');return}
