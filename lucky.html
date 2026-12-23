@@ -131,7 +131,7 @@ async function findByPhone(){
 
 function orderView(id){
   $('#main').innerHTML='<p class="mut">Loading your order…</p>';
-  onSnapshot(doc(db,'couponOrders',id),s=>{
+  onSnapshot(doc(db,'couponOrders',id),async s=>{
     if(!s.exists()){$('#main').innerHTML='<div class="card"><h2>Order not found</h2><p class="mut">Check the link, or <a href="lucky.html">buy coupons</a>.</p></div>';return}
     const o=s.data();remember(id);
     let h=`<div class="kick">YOUR ORDER</div><h1>${o.qty} COUPON${o.qty>1?'S':''} · ₹${o.amount}</h1><p class="mut">${esc(o.name)} · ${(o.mode==='cash'?'Cash to '+esc(o.collector||''):'UPI ref '+esc(o.utr))}</p>`;
@@ -140,7 +140,9 @@ function orderView(id){
     else{h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--green)"></span>Confirmed · good luck!</div><p class="mut">Coupon numbers ${o.nos&&o.nos.length?(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}. The draw is on 26 December at the tournament venue.</p><div id="gate"></div><div id="cps"></div><div class="row" id="btns"></div><p class="mut">You can come back any time: open <a href="lucky.html?my=1">My coupons</a> and enter your mobile number.</p></div>`}
     $('#main').innerHTML=h;
     const c=$('#copy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);c.textContent='Link copied'}catch(e){c.textContent=location.href}};
-    if(o.status==='approved'){phoneGate($('#gate'),async p=>p===o.phone?true:'This mobile number does not match the order.',async()=>{$('#gate').innerHTML='';await showCoupons($('#cps'),[o],$('#btns'))})}
+    const lk=new URLSearchParams(location.search).get('k');
+    if(o.status==='approved'&&lk&&lk===(await sha('upl4link:'+id+':'+o.phone)).slice(0,12)){await showCoupons($('#cps'),[o],$('#btns'))}
+    else if(o.status==='approved'){phoneGate($('#gate'),async p=>p===o.phone?true:'This mobile number does not match the order.',async()=>{$('#gate').innerHTML='';await showCoupons($('#cps'),[o],$('#btns'))})}
   },e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
 }
 

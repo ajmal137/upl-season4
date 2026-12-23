@@ -218,7 +218,7 @@ function luckyView(){
   <p class="mut">Public page: <a href="lucky.html" target="_blank" style="color:var(--gold)">lucky.html</a>. Next coupon number: <b>${esc(c.next||1001)}</b></p></div>
   <div class="card"><h3>Orders</h3><div class="tabs" style="margin-top:8px">${[['pending','Waiting'],['approved','Confirmed'],['rejected','Rejected'],['all','All']].map(([k,l])=>`<button type="button" data-of="${k}" aria-pressed="${S.ofilter===k}">${l}</button>`).join('')}</div>
   ${list.length?list.map(o=>`<div class="ord"><div class="row"><div class="grow"><b>${esc(o.name)}</b> · ${esc(o.phone)}${o.place?' · '+esc(o.place):''}<div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · ${o.mode==='cash'?`<b style="color:#F5C518">CASH</b> to <b style="color:#fff">${esc(o.collector||'')}</b>`:`UTR <b style="color:#fff">${esc(o.utr)}</b>`} · ${when(o)}</div>${o.nos?`<div class="nos">No. ${range(o.nos)}</div>`:''}${o.note?`<div class="mut">${esc(o.note)}</div>`:''}</div>
-  ${o.status==='pending'?`<button class="pri" type="button" data-appr="${o.id}">Approve</button><button type="button" class="ghost" data-rej="${o.id}">${confirmKey==='rej'+o.id?'Tap again to reject':'Reject'}</button>`:`<span class="pill ${o.status==='approved'?'ft':'live'}">${o.status==='approved'?'CONFIRMED':'REJECTED'}</span>`}</div></div>`).join(''):'<p class="mut">No orders here yet.</p>'}
+  ${o.status==='pending'?`<button class="pri" type="button" data-appr="${o.id}">Approve</button><button type="button" class="ghost" data-rej="${o.id}">${confirmKey==='rej'+o.id?'Tap again to reject':'Reject'}</button>`:`<span class="pill ${o.status==='approved'?'ft':'live'}">${o.status==='approved'?'CONFIRMED':'REJECTED'}</span>`}${o.status==='approved'?`</div><div class="row" style="margin-top:6px"><button type="button" class="pri" data-wa="${o.id}">Send coupons on WhatsApp</button><button type="button" data-cl="${o.id}">Copy link</button>`:''}</div></div>`).join(''):'<p class="mut">No orders here yet.</p>'}
   <p class="mut">Before approving, check that a UPI payment with this UTR and amount reached ${esc(c.upi||'your UPI account')}.</p></div>
   <div class="card"><h3>Settings</h3>
   <label class="chk"><input type="checkbox" id="lEn" ${c.enabled?'checked':''}> Online coupon sales open</label>
@@ -256,6 +256,11 @@ function bind(){
 
   const on=(sel,fn)=>document.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el));
 
+  const cLink=async id=>{const o=S.orders.find(x=>x.id===id);const k=(await sha('upl4link:'+id+':'+o.phone)).slice(0,12);return {o,url:new URL('lucky.html?o='+encodeURIComponent(id)+'&k='+k,location.href).href}};
+  on('[data-wa]',async el=>{const w=window.open('','_blank');const {o,url}=await cLink(el.dataset.wa);const n=o.nos||[];
+    const t=`Hi ${o.name}, your UPL Season 4 lucky draw coupon${n.length>1?'s are':' is'} confirmed ✅\nCoupon No. ${n.length>1?n[0]+' – '+n[n.length-1]:n[0]}\nView / download: ${url}\nDraw on 26 Dec at Panamkayam. Good luck! – UPL`;
+    const wa='https://wa.me/91'+o.phone+'?text='+encodeURIComponent(t);if(w)w.location=wa;else location.href=wa});
+  on('[data-cl]',async el=>{const {url}=await cLink(el.dataset.cl);try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Coupon link',url)}});
   on('[data-of]',el=>{S.ofilter=el.dataset.of;draw()});
   on('[data-appr]',el=>{el.disabled=true;approveOrder(el.dataset.appr)});
   on('[data-rej]',async el=>{const id=el.dataset.rej;if(!confirmTap('rej'+id))return;try{await updateDoc(doc(db,'couponOrders',id),{status:'rejected',note:'Payment not found.',rejectedBy:S.user.email});toast('Order rejected.')}catch(e){fail(e)}});
