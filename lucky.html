@@ -144,6 +144,11 @@ function orderView(id){
   },e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
 }
 
+const isAndroid=/android/i.test(navigator.userAgent);
+function upiQuery(){const c=S.cfg,amt=S.qty*c.price;return `pa=${encodeURIComponent(c.upi)}&pn=${encodeURIComponent(c.payee||'UPL')}&am=${amt}.00&cu=INR&tn=${encodeURIComponent('UPL Lucky Draw x'+S.qty)}`}
+// Opens one named app, so a phone's default UPI app (e.g. WhatsApp) does not take over.
+const UPI_APPS=[['Google Pay','com.google.android.apps.nbu.paisa.user','gpay://upi/pay?'],['PhonePe','com.phonepe.app','phonepe://pay?'],['Paytm','net.one97.paytm','paytmmp://pay?'],['BHIM','in.org.npci.upiapp','bhim://pay?']];
+function appLink(a){const q=upiQuery();return isAndroid?`intent://pay?${q}#Intent;scheme=upi;package=${a[1]};end`:a[2]+q}
 function upiLink(){const c=S.cfg,amt=S.qty*c.price;return `upi://pay?pa=${encodeURIComponent(c.upi)}&pn=${encodeURIComponent(c.payee||'UPL')}&am=${amt}.00&cu=INR&tn=${encodeURIComponent('UPL Lucky Draw x'+S.qty)}`}
 
 function draw(){
@@ -167,10 +172,12 @@ function draw(){
     ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
     <button class="pri" type="button" id="next" style="width:100%;margin-top:12px">Continue to pay ₹${amt}</button></div>`;
   else h+=`<div class="card"><h2>2 · Pay ₹${amt} by UPI</h2>
-    <p class="mut">Scan with any UPI app (GPay, PhonePe, Paytm), or tap the button on your phone. The amount is filled in.</p>
+    <p class="mut">Tap your app below, or scan the QR with any UPI app. The amount is filled in.</p>
     <div id="qr" role="img" aria-label="UPI QR code for ₹${amt} to ${esc(c.upi)}"></div>
     <p class="mut" style="text-align:center;margin:0">UPI ID: <b style="color:#fff">${esc(c.upi)}</b>${c.payee?' · '+esc(c.payee):''}</p>
-    <div class="row" style="justify-content:center;margin-top:10px"><a class="btn pri" href="${upiLink()}">Pay ₹${amt} with a UPI app</a></div></div>
+    <div class="row" style="justify-content:center;margin-top:10px;flex-wrap:wrap">${UPI_APPS.map(a=>`<a class="btn pri" href="${appLink(a)}">${a[0]}</a>`).join('')}<a class="btn" href="${upiLink()}">Other UPI app</a></div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button type="button" id="cpupi">Copy UPI ID</button></div>
+    <p class="mut" style="text-align:center;font-size:13px">If an app does not open, scan the QR from another phone, or copy the UPI ID and pay ₹${amt} from any app.</p></div>
     <div class="card"><h2>3 · Enter your UPI reference</h2>
     <p class="mut">After paying, copy the UPI transaction ID / UTR (12 digits) from your payment app.</p>
     <label for="utr">UPI transaction ID / UTR</label><input id="utr" type="text" inputmode="numeric" autocomplete="off">
@@ -188,6 +195,7 @@ function draw(){
       if(!/^[6-9]\d{9}$/.test(S.phone)){S.err='Enter a 10-digit mobile number.';draw();return}
       S.err='';S.step='pay';draw();scrollTo(0,0)};
   }else{
+    const cp=$('#cpupi');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(S.cfg.upi);cp.textContent='Copied ✓'}catch(e){cp.textContent=S.cfg.upi}};
     try{const qr=qrcode(0,'M');qr.addData(upiLink());qr.make();$('#qr').innerHTML=qr.createImgTag(6,0)}catch(e){$('#qr').textContent='QR could not load. Use the UPI ID below.'}
     $('#back').onclick=()=>{S.step='form';S.err='';draw()};
     $('#submit').onclick=async()=>{const utr=$('#utr').value.trim().replace(/\s/g,'');
