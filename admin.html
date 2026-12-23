@@ -58,6 +58,7 @@ h3{margin:0;font-size:17px}
 import {FIREBASE_CONFIG,GITHUB_REPO} from './config.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
 const T={DW:'Dream World',KM:'KM Traders',JZ:'Jamaicanz FC',TK:'Turbo King',NL:'Next Level',MD:'Moto Drift'};
 const KEYS=Object.keys(T);
@@ -95,7 +96,8 @@ $('#authBtn').onclick=async()=>{
   try{await signInWithPopup(auth,p)}catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,p);else toast('Sign-in failed: '+(e.code||e.message))}
 };
 let unsubOrders=null;
-onAuthStateChanged(auth,u=>{S.user=u;if(unsubOrders){unsubOrders();unsubOrders=null}if(u)unsubOrders=onSnapshot(collection(db,'couponOrders'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>((y.createdAt&&y.createdAt.seconds)||9e9)-((x.createdAt&&x.createdAt.seconds)||9e9));S.orders=a;soft()},e=>{S.orders=null;soft()});$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
+onAuthStateChanged(auth,u=>{S.user=u;if(unsubOrders){unsubOrders();unsubOrders=null}if(u)unsubOrders=onSnapshot(collection(db,'couponOrders'),s=>{const a=[];s.forEach(d=>a.push({id:d.id,...d.data()}));a.sort((x,y)=>((y.createdAt&&y.createdAt.seconds)||9e9)-((x.createdAt&&x.createdAt.seconds)||9e9));S.orders=a;backfill();soft()},e=>{S.orders=null;soft()});
+const filled=new Set();async function backfill(){for(const o of (S.orders||[])){if(filled.has(o.id))continue;filled.add(o.id);try{await setDoc(doc(db,'couponLookup',await sha('upl4:'+o.phone)),{orders:arrayUnion(o.id)},{merge:true})}catch(e){}}}$('#who').textContent=u?u.email:'';$('#authBtn').textContent=u?'Sign out':'Sign in with Google';draw()});
 onSnapshot(collection(db,'matches'),s=>{const m={};s.forEach(d=>m[d.id]=d.data());S.matches=m;soft()},e=>toast('Could not load matches: '+e.code));
 onSnapshot(doc(db,'settings','lucky'),s=>{S.lucky=s.exists()?s.data():{};soft()},e=>{});
 onSnapshot(collection(db,'teams'),s=>{const t={};s.forEach(d=>t[d.id]=d.data());S.teams=t;soft()},e=>toast('Could not load squads: '+e.code));
@@ -208,6 +210,7 @@ function luckyView(){
   <button class="pri" type="button" id="lSave" style="margin-top:8px">Save settings</button></div>`;
 }
 async function approveOrder(id){
+  const o0=S.orders.find(x=>x.id===id);const key=o0?await sha('upl4:'+o0.phone):null;
   try{await runTransaction(db,async tx=>{
     const sref=doc(db,'settings','lucky'),oref=doc(db,'couponOrders',id);
     const [ss,os]=await Promise.all([tx.get(sref),tx.get(oref)]);
@@ -215,6 +218,7 @@ async function approveOrder(id){
     const start=(ss.exists()&&ss.data().next)||1001;const nos=Array.from({length:o.qty},(_,i)=>start+i);
     tx.set(sref,{next:start+o.qty},{merge:true});
     tx.update(oref,{status:'approved',nos,approvedAt:serverTimestamp(),approvedBy:S.user.email});
+    if(key)tx.set(doc(db,'couponLookup',key),{orders:arrayUnion(id)},{merge:true});
   });toast('Approved. Coupon numbers given.')}catch(e){e.code?fail(e):toast(e.message)}
 }
 

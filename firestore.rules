@@ -26,6 +26,21 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Mobile number lookup (key = SHA-256 of the number): lets buyers find their coupons later.
+    match /couponLookup/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+      // A buyer adds their new order to their own number's list (one id at a time, nothing removed).
+      allow create: if request.resource.data.keys().hasOnly(['orders'])
+        && request.resource.data.orders.size() == 1
+        && exists(/databases/$(database)/documents/couponOrders/$(request.resource.data.orders[0]));
+      allow update: if request.resource.data.keys().hasOnly(['orders'])
+        && request.resource.data.orders.size() == resource.data.orders.size() + 1
+        && request.resource.data.orders.hasAll(resource.data.orders)
+        && exists(/databases/$(database)/documents/couponOrders/$(request.resource.data.orders[request.resource.data.orders.size() - 1]));
+    }
+
     // Online coupon orders.
     // Anyone can place an order (always "pending") and open their own order by its link.
     // Only admins can list all orders, approve or reject them.

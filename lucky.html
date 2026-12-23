@@ -54,23 +54,28 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .coupon .r b{font:400 34px/1 Anton,sans-serif}
 .coupon .r i{font-style:normal;font-size:11px;font-weight:700;margin-top:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media print{body{background:#fff!important}header,.noprint,#main>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea canvas{width:100%!important;max-width:190mm;page-break-inside:avoid;margin:0 0 6mm!important;border-radius:0!important}}
+#printArea{display:none}
 </style>
 </head>
 <body>
 <header><a class="home" href="./">UPL S4</a><span class="mut" style="flex:1">Lucky Draw</span><a href="./" class="mut">Back to site</a></header>
-<main id="main"><p class="mut">Loading…</p></main>
+<div id="printArea"></div><main id="main"><p class="mut">Loading…</p></main>
 <script src="qrcode.js"></script>
 <script type="module">
 import {FIREBASE_CONFIG} from './config.js';
 const V='10.12.2';
 const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-const {getFirestore,doc,onSnapshot,addDoc,collection,serverTimestamp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const {getFirestore,doc,onSnapshot,addDoc,collection,serverTimestamp,getDoc,setDoc,arrayUnion}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
 const db=getFirestore(initializeApp(FIREBASE_CONFIG));
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const S={cfg:null,qty:1,step:'form',name:'',phone:'',place:'',err:''};
 const orderId=new URLSearchParams(location.search).get('o');
 const mine=()=>{try{return JSON.parse(localStorage.getItem('upl_orders')||'[]')}catch(e){return[]}};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const phoneKey=p=>sha('upl4:'+p);
+const cleanPhone=v=>String(v||'').replace(/\D/g,'').slice(-10);
 const remember=id=>{try{const a=mine();if(!a.includes(id))a.unshift(id);localStorage.setItem('upl_orders',JSON.stringify(a.slice(0,20)))}catch(e){}};
 
 let BASE=null;
@@ -91,6 +96,39 @@ async function couponCanvas(no,o){
   
   return c;
 }
+
+async function showCoupons(box,orders,btnRow){
+  box.innerHTML='';const cvs=[];
+  for(const o of orders)for(const n of (o.nos||[])){const cv=await couponCanvas(n,o);cv.style.cssText='width:100%;height:auto;display:block;border-radius:10px;margin:10px 0;background:#fff';cv.setAttribute('role','img');cv.setAttribute('aria-label','Lucky draw coupon number '+n);box.appendChild(cv);cvs.push([n,cv])}
+  btnRow.innerHTML=`<span class="mut" style="width:100%">Need a paper copy? (optional)</span><button type="button" data-print>🖨️ Print</button><button type="button" data-dl>Download</button>`;
+  btnRow.querySelector('[data-print]').onclick=()=>{const pa=$('#printArea');pa.innerHTML='';cvs.forEach(([n,cv])=>{const i=new Image();i.src=cv.toDataURL('image/jpeg',0.95);pa.appendChild(i)});const imgs=[...pa.querySelectorAll('img')];Promise.all(imgs.map(i=>i.decode().catch(()=>{}))).then(()=>{imgs.forEach(i=>i.style.cssText='width:100%;max-width:190mm;display:block;margin:0 0 6mm;page-break-inside:avoid');window.print()})};
+  btnRow.querySelector('[data-dl]').onclick=async()=>{for(const [n,cv] of cvs){const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',0.92);a.download=`UPL-lucky-draw-coupon-${n}.jpg`;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}};
+}
+function phoneGate(el,check,onOk,label='Enter the mobile number you used to buy'){
+  el.innerHTML=`<label for="gph">${label}</label><div class="row"><input id="gph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" style="flex:1"><button class="pri" type="button" id="gbtn">View coupons</button></div><div class="err" id="gerr" role="alert"></div>`;
+  const go=async()=>{const p=cleanPhone($('#gph').value);if(p.length!==10){$('#gerr').textContent='Enter the 10-digit mobile number.';return}
+    $('#gbtn').disabled=true;const r=await check(p);$('#gbtn').disabled=false;if(r===true){onOk(p)}else $('#gerr').textContent=r||'No coupons found for this number.'};
+  $('#gbtn').onclick=go;$('#gph').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+async function findByPhone(){
+  $('#main').innerHTML=`<div class="kick">UPL SEASON 4 · LUCKY DRAW</div><h1>MY COUPONS</h1><div class="card"><p class="mut">Bought coupons online? Enter your mobile number to see your coupons and their status.</p><div id="gate"></div></div><div class="card noprint" id="res" hidden><div id="cps"></div><div class="row" id="btns"></div></div><p class="mut"><a href="lucky.html">Buy coupons</a></p>`;
+  phoneGate($('#gate'),async p=>{try{const k=await phoneKey(p);const l=await getDoc(doc(db,'couponLookup',k));if(!l.exists())return 'No coupons found for this number.';
+      const ids=[...new Set(l.data().orders||[])];const os=[];for(const id of ids){const d=await getDoc(doc(db,'couponOrders',id));if(d.exists()&&d.data().phone===p)os.push({id,...d.data()})}
+      if(!os.length)return 'No coupons found for this number.';os.sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));findByPhone.os=os;return true}catch(e){return 'Could not check: '+(e.code||e.message)}},
+    async()=>{const os=findByPhone.os;$('#res').hidden=false;
+      const ok=os.filter(o=>o.status==='approved'),pend=os.filter(o=>o.status==='pending'),rej=os.filter(o=>o.status==='rejected');
+      const n=ok.reduce((a,o)=>a+(o.nos||[]).length,0);
+      const when=o=>o.createdAt&&o.createdAt.seconds?new Date(o.createdAt.seconds*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+      const row=(o,label,color)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="status"><span class="dot" style="background:${color}"></span>${label}</div><div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · UPI ref ${esc(o.utr)} · ${when(o)}${o.nos&&o.nos.length?' · No. '+(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}</div></div>`;
+      $('#gate').innerHTML=`<p style="margin:0 0 6px"><b>${esc(os[0].name)}</b> · ${os.length} order${os.length>1?'s':''}</p>`
+        +ok.map(o=>row(o,'Confirmed','var(--green)')).join('')
+        +pend.map(o=>row(o,'Pending for payment confirmation','var(--gold)')).join('')
+        +rej.map(o=>row(o,'Payment not confirmed · contact JASEEM 9544923639','var(--red)')).join('');
+      if(ok.length){$('#res').querySelector('#cps').insertAdjacentHTML('beforebegin','');await showCoupons($('#cps'),ok,$('#btns'));$('#res').insertAdjacentHTML('afterbegin',`<h2>${n} confirmed coupon${n>1?'s':''}</h2>`)}
+      else{$('#res').innerHTML='<p class="mut" style="margin:0">Your coupons will appear here once the committee confirms your payment.</p>'}},
+    'Mobile number');
+}
+
 function orderView(id){
   $('#main').innerHTML='<p class="mut">Loading your order…</p>';
   onSnapshot(doc(db,'couponOrders',id),s=>{
@@ -99,12 +137,10 @@ function orderView(id){
     let h=`<div class="kick">YOUR ORDER</div><h1>${o.qty} COUPON${o.qty>1?'S':''} · ₹${o.amount}</h1><p class="mut">${esc(o.name)} · UPI ref ${esc(o.utr)}</p>`;
     if(o.status==='pending')h+=`<div class="card"><div class="status"><span class="dot"></span>Waiting for confirmation</div><p class="mut">The committee checks your UPI payment and then gives you coupon numbers. Keep this page open or save the link; it updates by itself.</p><button type="button" id="copy">Copy this page's link</button></div>`;
     else if(o.status==='rejected')h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--red)"></span>Payment not confirmed</div><p class="mut">${esc(o.note||'We could not find this payment.')} Contact JASEEM on 9544923639.</p></div>`;
-    else{h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--green)"></span>Confirmed · good luck!</div><p class="mut">Your coupon numbers are below. The draw is on 26 December at the tournament venue.</p><div id="cps"></div><div class="row"><button class="pri" type="button" id="dl">Download coupons</button><button type="button" id="copy">Copy link</button></div></div>`}
+    else{h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--green)"></span>Confirmed · good luck!</div><p class="mut">Coupon numbers ${o.nos&&o.nos.length?(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}. The draw is on 26 December at the tournament venue.</p><div id="gate"></div><div id="cps"></div><div class="row" id="btns"></div><p class="mut">You can come back any time: open <a href="lucky.html?my=1">My coupons</a> and enter your mobile number.</p></div>`}
     $('#main').innerHTML=h;
     const c=$('#copy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);c.textContent='Link copied'}catch(e){c.textContent=location.href}};
-    const box=$('#cps');const cvs=[];
-    if(box)(async()=>{for(const n of (o.nos||[])){const cv=await couponCanvas(n,o);cv.style.cssText='width:100%;height:auto;display:block;border-radius:10px;margin:10px 0;background:#fff';cv.setAttribute('role','img');cv.setAttribute('aria-label','Lucky draw coupon number '+n);box.appendChild(cv);cvs.push([n,cv])}})();
-    const d=$('#dl');if(d)d.onclick=async()=>{for(const [n,cv] of cvs){const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',0.92);a.download=`UPL-lucky-draw-coupon-${n}.jpg`;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}};
+    if(o.status==='approved'){phoneGate($('#gate'),async p=>p===o.phone?true:'This mobile number does not match the order.',async()=>{$('#gate').innerHTML='';await showCoupons($('#cps'),[o],$('#btns'))})}
   },e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
 }
 
@@ -114,8 +150,9 @@ function draw(){
   const c=S.cfg;
   if(!c){$('#main').innerHTML='<p class="mut">Loading…</p>';return}
   const prev=mine();
+  const myH=`<div class="card"><h2>Already bought?</h2><p class="mut">See, print or download your confirmed coupons with your mobile number.</p><a class="btn" href="lucky.html?my=1">My coupons</a></div>`;
   const prevH=prev.length?`<p class="mut">Your earlier orders on this phone: ${prev.map((id,i)=>`<a href="lucky.html?o=${encodeURIComponent(id)}">order ${prev.length-i}</a>`).join(' · ')}</p>`:'';
-  if(!c.enabled||!c.upi){$('#main').innerHTML=`<div class="kick">UPL SEASON 4</div><h1>LUCKY DRAW</h1><div class="card"><h2>Online coupons are closed</h2><p class="mut">Coupons are available from committee members at ₹${esc(c.price||20)} each.</p></div>${prevH}`;return}
+  if(!c.enabled||!c.upi){$('#main').innerHTML=`<div class="kick">UPL SEASON 4</div><h1>LUCKY DRAW</h1><div class="card"><h2>Online coupons are closed</h2><p class="mut">Coupons are available from committee members at ₹${esc(c.price||20)} each.</p></div>${myH}${prevH}`;return}
   const max=c.maxQty||20,amt=S.qty*c.price;
   let h=`<div class="kick">UPL SEASON 4 · CHRISTMAS</div><h1>LUCKY DRAW</h1>
   <p class="ml" lang="ml" style="font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;margin:0">ക്രിസ്മസ് ഫുട്ബോൾ ടൂർണമെന്റ് ലക്കി ഡ്രോ</p>
@@ -140,7 +177,7 @@ function draw(){
     ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
     <div class="row" style="margin-top:12px"><button type="button" id="back">Back</button><button class="pri" type="button" id="submit" style="flex:1">Submit for confirmation</button></div>
     <p class="mut">${S.qty} coupon${S.qty>1?'s':''} for ${esc(S.name)} (${esc(S.phone)}). Numbers are given once the committee confirms your payment.</p></div>`;
-  h+=prevH;
+  h+=myH+prevH;
   $('#main').innerHTML=h;
   if(S.step==='form'){
     const q=$('#q'),save=()=>{S.name=$('#nm').value.trim();S.phone=$('#ph').value.replace(/\D/g,'');S.place=$('#pl').value.trim()};
@@ -157,12 +194,14 @@ function draw(){
       if(!/^[A-Za-z0-9]{6,30}$/.test(utr)){S.err='Enter the transaction ID from your UPI app.';draw();$('#utr').value=utr;return}
       const b=$('#submit');b.disabled=true;b.textContent='Sending…';
       try{const r=await addDoc(collection(db,'couponOrders'),{name:S.name,phone:S.phone,place:S.place,qty:S.qty,amount:S.qty*c.price,utr,status:'pending',createdAt:serverTimestamp()});
-        remember(r.id);location.href='lucky.html?o='+encodeURIComponent(r.id)}
+        remember(r.id);try{await setDoc(doc(db,'couponLookup',await phoneKey(S.phone)),{orders:arrayUnion(r.id)},{merge:true})}catch(e){}
+        location.href='lucky.html?o='+encodeURIComponent(r.id)}
       catch(e){S.err='Could not send: '+(e.code||e.message)+'. Try again.';b.disabled=false;b.textContent='Submit for confirmation';const v=utr;draw();$('#utr').value=v}};
   }
 }
 
 if(orderId)orderView(orderId);
+else if(new URLSearchParams(location.search).get('my'))findByPhone();
 else onSnapshot(doc(db,'settings','lucky'),s=>{S.cfg=s.exists()?s.data():{enabled:false,price:20};if(S.step==='form'||!S.cfg.enabled)draw()},e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
 </script>
 </body>
