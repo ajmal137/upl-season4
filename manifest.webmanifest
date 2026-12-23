@@ -1,0 +1,21 @@
+{
+  "name": "UPL Season 4 – United Premier League",
+  "short_name": "UPL S4",
+  "description": "Live scores, teams, fixtures and lucky draw coupons for UPL Season 4, Panamkayam.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0F1F",
+  "theme_color": "#0A0F1F",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Lucky draw coupons", "url": "/lucky.html", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]},
+    {"name": "My coupons", "url": "/lucky.html?my=1", "icons": [{"src": "/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

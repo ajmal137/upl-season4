@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0A0F1F">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UPL S4">
+
 <title>UPL Season 4 · Lucky Draw coupons</title>
 <meta name="description" content="Buy UPL Season 4 Christmas lucky draw coupons online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -233,5 +242,6 @@ if(orderId)orderView(orderId);
 else if(new URLSearchParams(location.search).get('my'))findByPhone();
 else onSnapshot(doc(db,'settings','lucky'),s=>{S.cfg=s.exists()?s.data():{enabled:false,price:20};if(S.step==='form'||!S.cfg.enabled)draw()},e=>{$('#main').innerHTML=`<div class="card"><h2>Could not load</h2><p class="mut">${esc(e.code)}</p></div>`});
 </script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
 </body>
 </html>
