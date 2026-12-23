@@ -58,7 +58,7 @@ service cloud.firestore {
       allow get: if true;
       allow list, update, delete: if isAdmin();
       allow create: if lucky().enabled == true
-        && request.resource.data.keys().hasOnly(['name','phone','place','qty','amount','utr','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['name','phone','place','qty','amount','utr','mode','collector','status','createdAt'])
         && request.resource.data.status == 'pending'
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
@@ -66,7 +66,11 @@ service cloud.firestore {
         && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
         && request.resource.data.place is string && request.resource.data.place.size() <= 60
         && request.resource.data.utr is string
-        && request.resource.data.utr.matches('^[A-Za-z0-9]{6,30}$')
+        && ((request.resource.data.get('mode', 'upi') == 'upi'
+             && request.resource.data.utr.matches('^[A-Za-z0-9]{6,30}$'))
+          || (request.resource.data.get('mode', 'upi') == 'cash'
+             && request.resource.data.collector is string
+             && request.resource.data.collector.size() >= 1 && request.resource.data.collector.size() <= 60))
         && request.resource.data.qty is int
         && request.resource.data.qty >= 1 && request.resource.data.qty <= lucky().maxQty
         && request.resource.data.amount == request.resource.data.qty * lucky().price

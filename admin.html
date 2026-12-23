@@ -22,7 +22,7 @@ button.pri{background:var(--gold);color:#0A0F1F;border-color:var(--gold)}
 button.red{background:var(--red);border-color:var(--red)}
 button.ghost{background:transparent}
 button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=text],input[type=number],input[type=password]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0E1530;padding:8px 10px;font-size:16px;width:100%}
+select,textarea,input[type=text],input[type=number],input[type=password]{color:inherit;font-family:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0E1530;padding:8px 10px;font-size:16px;width:100%}
 label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 4px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
 .tabs{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
@@ -196,6 +196,14 @@ function adminsView(){
   <label for="admName">Name (optional)</label><input id="admName" type="text" maxlength="40" placeholder="e.g. Jaseem">
   <div class="row" style="margin-top:12px"><button class="pri" type="button" id="admAdd">Add user</button></div></div>`;
 }
+function collectTable(O){
+  const g={};const add=(k,o)=>{const r=g[k]||(g[k]={ok:0,okQty:0,pend:0});if(o.status==='approved'){r.ok+=o.amount||0;r.okQty+=o.qty||0}else if(o.status==='pending')r.pend+=o.amount||0};
+  O.forEach(o=>add(o.mode==='cash'?'Cash · '+(o.collector||'?'):'UPI',o));
+  const ks=Object.keys(g).sort((x,y)=>x==='UPI'?-1:y==='UPI'?1:x.localeCompare(y));if(!ks.length)return '';
+  const tot=ks.reduce((t,k)=>(t.ok+=g[k].ok,t.okQty+=g[k].okQty,t.pend+=g[k].pend,t),{ok:0,okQty:0,pend:0});
+  const tr=(k,r,b)=>`<tr${b?' style="font-weight:700;border-top:2px solid var(--line)"':''}><td style="padding:6px 4px">${esc(k)}</td><td style="text-align:right;padding:6px 4px">${r.okQty}</td><td style="text-align:right;padding:6px 4px">₹${r.ok}</td><td style="text-align:right;padding:6px 4px;color:var(--gold)">₹${r.pend}</td></tr>`;
+  return `<h3 style="margin-top:14px">Collected by</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr class="mut" style="font-size:13px"><th style="text-align:left;padding:4px">Who</th><th style="text-align:right;padding:4px">Coupons</th><th style="text-align:right;padding:4px">Confirmed</th><th style="text-align:right;padding:4px">Waiting</th></tr></thead><tbody>${ks.map(k=>tr(k,g[k])).join('')}${tr('Total',tot,1)}</tbody></table>`;
+}
 function luckyView(){
   const c=S.lucky||{};const O=S.orders;
   if(O===null)return '<div class="card"><h3>Lucky draw</h3><p class="mut">This Google account cannot see coupon orders. Only UPL admins can.</p></div>';
@@ -205,10 +213,11 @@ function luckyView(){
   const when=o=>o.createdAt&&o.createdAt.seconds?new Date(o.createdAt.seconds*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   const range=n=>!n||!n.length?'':(n.length>1?n[0]+' – '+n[n.length-1]:String(n[0]));
   return `<div class="card"><h3>Online coupon sales</h3>
-  <div class="row" style="margin-top:8px"><div class="grow"><div class="big" style="font-size:40px;text-align:left">${sold}</div><div class="mut">coupons confirmed</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left">₹${money}</div><div class="mut">received online</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left;color:var(--gold)">${pend.length}</div><div class="mut">waiting to check</div></div></div>
+  <div class="row" style="margin-top:8px"><div class="grow"><div class="big" style="font-size:40px;text-align:left">${sold}</div><div class="mut">coupons confirmed</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left">₹${money}</div><div class="mut">confirmed (UPI + cash)</div></div><div class="grow"><div class="big" style="font-size:40px;text-align:left;color:var(--gold)">${pend.length}</div><div class="mut">waiting to check</div></div></div>
+  ${collectTable(O)}
   <p class="mut">Public page: <a href="lucky.html" target="_blank" style="color:var(--gold)">lucky.html</a>. Next coupon number: <b>${esc(c.next||1001)}</b></p></div>
   <div class="card"><h3>Orders</h3><div class="tabs" style="margin-top:8px">${[['pending','Waiting'],['approved','Confirmed'],['rejected','Rejected'],['all','All']].map(([k,l])=>`<button type="button" data-of="${k}" aria-pressed="${S.ofilter===k}">${l}</button>`).join('')}</div>
-  ${list.length?list.map(o=>`<div class="ord"><div class="row"><div class="grow"><b>${esc(o.name)}</b> · ${esc(o.phone)}${o.place?' · '+esc(o.place):''}<div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · UTR <b style="color:#fff">${esc(o.utr)}</b> · ${when(o)}</div>${o.nos?`<div class="nos">No. ${range(o.nos)}</div>`:''}${o.note?`<div class="mut">${esc(o.note)}</div>`:''}</div>
+  ${list.length?list.map(o=>`<div class="ord"><div class="row"><div class="grow"><b>${esc(o.name)}</b> · ${esc(o.phone)}${o.place?' · '+esc(o.place):''}<div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · ${o.mode==='cash'?`<b style="color:#F5C518">CASH</b> to <b style="color:#fff">${esc(o.collector||'')}</b>`:`UTR <b style="color:#fff">${esc(o.utr)}</b>`} · ${when(o)}</div>${o.nos?`<div class="nos">No. ${range(o.nos)}</div>`:''}${o.note?`<div class="mut">${esc(o.note)}</div>`:''}</div>
   ${o.status==='pending'?`<button class="pri" type="button" data-appr="${o.id}">Approve</button><button type="button" class="ghost" data-rej="${o.id}">${confirmKey==='rej'+o.id?'Tap again to reject':'Reject'}</button>`:`<span class="pill ${o.status==='approved'?'ft':'live'}">${o.status==='approved'?'CONFIRMED':'REJECTED'}</span>`}</div></div>`).join(''):'<p class="mut">No orders here yet.</p>'}
   <p class="mut">Before approving, check that a UPI payment with this UTR and amount reached ${esc(c.upi||'your UPI account')}.</p></div>
   <div class="card"><h3>Settings</h3>
@@ -221,6 +230,9 @@ function luckyView(){
   <div><label for="lMax">Most coupons in one order</label><input id="lMax" type="number" min="1" max="50" value="${esc(c.maxQty||20)}"></div></div>
   <label for="lNext">Next coupon number</label><input id="lNext" type="number" min="1" value="${esc(c.next||1001)}">
   <p class="mut">Printed coupons are 1–1000, so online numbers start at 1001. Each approval takes the next numbers in order.</p>
+  <label for="lCash">Cash collectors (authorised members) · one per line: Name, phone</label>
+  <textarea id="lCash" rows="4" placeholder="Jaseem, 9544923639">${esc(((c.cash)||[]).map(p=>p.name+(p.phone?', '+p.phone:'')).join('\n'))}</textarea>
+  <p class="mut" style="font-size:13px">Buyers see a "Cash" option with these names. Leave empty to hide cash. Approve a cash order only after that member has the money.</p>
   <button class="pri" type="button" id="lSave" style="margin-top:8px">Save settings</button></div>`;
 }
 async function approveOrder(id){
@@ -250,7 +262,8 @@ function bind(){
   on('#lSave',async()=>{const upi=$('#lUpi').value.trim(),price=Math.round(+$('#lPrice').value),maxQty=Math.round(+$('#lMax').value),next=Math.round(+$('#lNext').value);
     if($('#lEn').checked&&!/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(upi)){toast('Enter a valid UPI ID, like name@okaxis.');return}
     if(!(price>0)||!(maxQty>0&&maxQty<=50)||!(next>0)){toast('Check the price, the order limit and the next number.');return}
-    try{await setDoc(doc(db,'settings','lucky'),{enabled:$('#lEn').checked,appPay:$('#lApp').checked,upi,payee:$('#lPay').value.trim()||'UPL Season 4',price,maxQty,next},{merge:true});toast('Lucky draw settings saved.')}catch(e){fail(e)}});
+    const cash=$('#lCash').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,15).map(x=>{const m=x.split(',');return {name:m[0].trim().slice(0,60),phone:(m.slice(1).join(',').replace(/[^\d+]/g,'')).slice(0,15)}}).filter(p=>p.name);
+    try{await setDoc(doc(db,'settings','lucky'),{enabled:$('#lEn').checked,appPay:$('#lApp').checked,upi,payee:$('#lPay').value.trim()||'UPL Season 4',price,maxQty,next,cash},{merge:true});toast('Lucky draw settings saved.')}catch(e){fail(e)}});
   on('[data-open]',el=>{S.open=el.dataset.open;S.form=null;draw();scrollTo(0,0)});
   on('#back',()=>{S.open=null;S.form=null;draw()});
   on('#saveFinal',async()=>{const h=$('#fh').value,a=$('#fa').value;if(!h||!a||h===a){toast('Choose two different teams for the final.');return}

@@ -119,7 +119,7 @@ async function findByPhone(){
       const ok=os.filter(o=>o.status==='approved'),pend=os.filter(o=>o.status==='pending'),rej=os.filter(o=>o.status==='rejected');
       const n=ok.reduce((a,o)=>a+(o.nos||[]).length,0);
       const when=o=>o.createdAt&&o.createdAt.seconds?new Date(o.createdAt.seconds*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
-      const row=(o,label,color)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="status"><span class="dot" style="background:${color}"></span>${label}</div><div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · UPI ref ${esc(o.utr)} · ${when(o)}${o.nos&&o.nos.length?' · No. '+(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}</div></div>`;
+      const row=(o,label,color)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="status"><span class="dot" style="background:${color}"></span>${label}</div><div class="mut">${o.qty} coupon${o.qty>1?'s':''} · ₹${o.amount} · ${(o.mode==='cash'?'Cash to '+esc(o.collector||''):'UPI ref '+esc(o.utr))} · ${when(o)}${o.nos&&o.nos.length?' · No. '+(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}</div></div>`;
       $('#gate').innerHTML=`<p style="margin:0 0 6px"><b>${esc(os[0].name)}</b> · ${os.length} order${os.length>1?'s':''}</p>`
         +ok.map(o=>row(o,'Confirmed','var(--green)')).join('')
         +pend.map(o=>row(o,'Pending for payment confirmation','var(--gold)')).join('')
@@ -134,8 +134,8 @@ function orderView(id){
   onSnapshot(doc(db,'couponOrders',id),s=>{
     if(!s.exists()){$('#main').innerHTML='<div class="card"><h2>Order not found</h2><p class="mut">Check the link, or <a href="lucky.html">buy coupons</a>.</p></div>';return}
     const o=s.data();remember(id);
-    let h=`<div class="kick">YOUR ORDER</div><h1>${o.qty} COUPON${o.qty>1?'S':''} · ₹${o.amount}</h1><p class="mut">${esc(o.name)} · UPI ref ${esc(o.utr)}</p>`;
-    if(o.status==='pending')h+=`<div class="card"><div class="status"><span class="dot"></span>Waiting for confirmation</div><p class="mut">The committee checks your UPI payment and then gives you coupon numbers. Keep this page open or save the link; it updates by itself.</p><button type="button" id="copy">Copy this page's link</button></div>`;
+    let h=`<div class="kick">YOUR ORDER</div><h1>${o.qty} COUPON${o.qty>1?'S':''} · ₹${o.amount}</h1><p class="mut">${esc(o.name)} · ${(o.mode==='cash'?'Cash to '+esc(o.collector||''):'UPI ref '+esc(o.utr))}</p>`;
+    if(o.status==='pending')h+=`<div class="card"><div class="status"><span class="dot"></span>Waiting for confirmation</div><p class="mut">${o.mode==='cash'?'Once '+esc(o.collector||'the member')+' confirms your cash, you get coupon numbers.':'The committee checks your UPI payment and then gives you coupon numbers.'} Keep this page open or save the link; it updates by itself.</p><button type="button" id="copy">Copy this page's link</button></div>`;
     else if(o.status==='rejected')h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--red)"></span>Payment not confirmed</div><p class="mut">${esc(o.note||'We could not find this payment.')} Contact JASEEM on 9544923639.</p></div>`;
     else{h+=`<div class="card"><div class="status"><span class="dot" style="background:var(--green)"></span>Confirmed · good luck!</div><p class="mut">Coupon numbers ${o.nos&&o.nos.length?(o.nos.length>1?o.nos[0]+' – '+o.nos[o.nos.length-1]:o.nos[0]):''}. The draw is on 26 December at the tournament venue.</p><div id="gate"></div><div id="cps"></div><div class="row" id="btns"></div><p class="mut">You can come back any time: open <a href="lucky.html?my=1">My coupons</a> and enter your mobile number.</p></div>`}
     $('#main').innerHTML=h;
@@ -149,6 +149,8 @@ function upiQuery(){const c=S.cfg,amt=S.qty*c.price;return `pa=${encodeURICompon
 // Opens one named app, so a phone's default UPI app (e.g. WhatsApp) does not take over.
 const UPI_APPS=[['Google Pay','com.google.android.apps.nbu.paisa.user','gpay://upi/pay?'],['PhonePe','com.phonepe.app','phonepe://pay?'],['Paytm','net.one97.paytm','paytmmp://pay?'],['BHIM','in.org.npci.upiapp','bhim://pay?']];
 function appLink(a){const q=upiQuery();return isAndroid?`intent://pay?${q}#Intent;scheme=upi;package=${a[1]};end`:a[2]+q}
+const cashList=()=>((S.cfg&&S.cfg.cash)||[]).filter(p=>p&&p.name);
+function methodSw(){if(!cashList().length)return '';return `<div class="card"><h2 style="margin-bottom:8px">How will you pay?</h2><div class="row"><button type="button" data-mode="upi" class="${S.mode!=='cash'?'pri':''}" aria-pressed="${S.mode!=='cash'}" style="flex:1">UPI (QR code)</button><button type="button" data-mode="cash" class="${S.mode==='cash'?'pri':''}" aria-pressed="${S.mode==='cash'}" style="flex:1">Cash</button></div></div>`}
 function upiLink(){const c=S.cfg,amt=S.qty*c.price;return `upi://pay?pa=${encodeURIComponent(c.upi)}&pn=${encodeURIComponent(c.payee||'UPL')}&am=${amt}.00&cu=INR&tn=${encodeURIComponent('UPL Lucky Draw x'+S.qty)}`}
 
 function draw(){
@@ -171,7 +173,13 @@ function draw(){
     <p style="margin:14px 0 0">Total <span class="total">₹${amt}</span></p>
     ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
     <button class="pri" type="button" id="next" style="width:100%;margin-top:12px">Continue to pay ₹${amt}</button></div>`;
-  else h+=`<div class="card"><h2>2 · Pay ₹${amt} by UPI</h2>
+  else if(S.mode==='cash')h+=`${methodSw()}<div class="card"><h2>2 · Pay ₹${amt} in cash</h2>
+    <p class="mut">Give ₹${amt} to one of these authorised UPL members, then choose who you paid (or will pay).</p>
+    <div role="radiogroup" aria-label="Cash collector">${cashList().map((p,i)=>`<label class="chk" style="display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;margin:0"><input type="radio" name="col" value="${i}" ${S.col==i?'checked':''}><span style="flex:1"><b>${esc(p.name)}</b>${p.phone?` · <a href="tel:${esc(p.phone)}" style="color:#F5C518">${esc(p.phone)}</a>`:''}</span></label>`).join('')}</div>
+    ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
+    <div class="row" style="margin-top:12px"><button type="button" id="back">Back</button><button class="pri" type="button" id="submitCash" style="flex:1">Submit cash order</button></div>
+    <p class="mut">${S.qty} coupon${S.qty>1?'s':''} for ${esc(S.name)} (${esc(S.phone)}). Numbers are given once the member confirms they got your cash.</p></div>`;
+  else h+=`${methodSw()}<div class="card"><h2>2 · Pay ₹${amt} by UPI</h2>
     <p class="mut">${c.appPay?"Tap your app below, or scan the QR with any UPI app.":"Scan the QR with any UPI app (Google Pay, PhonePe, Paytm…)."} The amount is filled in.</p>
     <div id="qr" role="img" aria-label="UPI QR code for ₹${amt} to ${esc(c.upi)}"></div>
     <p class="mut" style="text-align:center;margin:0">UPI ID: <b style="color:#fff">${esc(c.upi)}</b>${c.payee?' · '+esc(c.payee):''}</p>
@@ -195,6 +203,17 @@ function draw(){
       if(!/^[6-9]\d{9}$/.test(S.phone)){S.err='Enter a 10-digit mobile number.';draw();return}
       S.err='';S.step='pay';draw();scrollTo(0,0)};
   }else{
+    document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;S.err='';draw()});
+    $('#back').onclick=()=>{S.step='form';S.err='';draw()};
+    if(S.mode==='cash'){
+      document.querySelectorAll('input[name=col]').forEach(r=>r.onchange=()=>{S.col=+r.value});
+      $('#submitCash').onclick=async()=>{const p=cashList()[S.col];if(!p){S.err='Choose the member you paid.';draw();return}
+        const b=$('#submitCash');b.disabled=true;b.textContent='Sending…';
+        try{const r=await addDoc(collection(db,'couponOrders'),{name:S.name,phone:S.phone,place:S.place,qty:S.qty,amount:S.qty*c.price,utr:'',mode:'cash',collector:p.name.slice(0,60),status:'pending',createdAt:serverTimestamp()});
+          remember(r.id);try{await setDoc(doc(db,'couponLookup',await phoneKey(S.phone)),{orders:arrayUnion(r.id)},{merge:true})}catch(e){}
+          location.href='lucky.html?o='+encodeURIComponent(r.id)}
+        catch(e){S.err='Could not send: '+(e.code||e.message)+'. Try again.';draw()}};
+      return}
     const cp=$('#cpupi');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(S.cfg.upi);cp.textContent='Copied ✓'}catch(e){cp.textContent=S.cfg.upi}};
     try{const qr=qrcode(0,'M');qr.addData(upiLink());qr.make();$('#qr').innerHTML=qr.createImgTag(6,0)}catch(e){$('#qr').textContent='QR could not load. Use the UPI ID below.'}
     $('#back').onclick=()=>{S.step='form';S.err='';draw()};
