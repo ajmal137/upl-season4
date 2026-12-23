@@ -12,6 +12,15 @@ service cloud.firestore {
       return isOwner()
         || (signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
+    function userDoc() {
+      return /databases/$(database)/documents/admins/$(request.auth.token.email);
+    }
+    // Owner has every role. A user saved without a roles list keeps every role.
+    function hasRole(r) {
+      return isOwner()
+        || (signedIn() && exists(userDoc())
+            && (!('roles' in get(userDoc()).data) || r in get(userDoc()).data.roles));
+    }
     function lucky() {
       return get(/databases/$(database)/documents/settings/lucky).data;
     }
@@ -19,17 +28,20 @@ service cloud.firestore {
     // Scores, squads and stats: anyone can read, only admins can change.
     match /matches/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasRole('scores');
     }
     match /teams/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasRole('squads');
     }
 
     // Lucky draw settings (UPI ID, price, next coupon number).
     match /settings/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if hasRole('luckySettings');
+      // Approving an order moves the next coupon number forward.
+      allow update: if id == 'lucky' && hasRole('lucky')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['next']);
     }
 
     // Mobile number lookup (key = SHA-256 of the number): lets buyers find their coupons later.
@@ -40,7 +52,7 @@ service cloud.firestore {
     match /couponLookup/{id} {
       allow get: if true;
       allow list: if false;
-      allow write: if isAdmin();
+      allow write: if hasRole('lucky');
       // A buyer adds their new order to their own number's list (one id at a time, nothing removed).
       allow create: if request.resource.data.keys().hasOnly(['orders'])
         && request.resource.data.orders.size() == 1
@@ -56,7 +68,7 @@ service cloud.firestore {
     // Only admins can list all orders, approve or reject them.
     match /couponOrders/{id} {
       allow get: if true;
-      allow list, update, delete: if isAdmin();
+      allow list, update, delete: if hasRole('lucky');
       allow create: if lucky().enabled == true
         && request.resource.data.keys().hasOnly(['name','phone','place','qty','amount','utr','mode','collector','status','createdAt'])
         && request.resource.data.status == 'pending'
