@@ -47,7 +47,7 @@ a{color:#F5C518}a:hover{color:#ffffff}
       <a href="#teams" style="color: #C9D3F2; text-decoration: none">Teams</a>
       <a href="#fixtures" style="color: #C9D3F2; text-decoration: none">Fixtures</a>
       <a href="#standings" style="color: #C9D3F2; text-decoration: none">Standings</a>
-      <a href="#stats" style="color: #C9D3F2; text-decoration: none">Stats</a><a href="#fairplay" style="color: #C9D3F2; text-decoration: none">Fair Play</a>
+      <a href="#stats" style="color: #C9D3F2; text-decoration: none">Stats</a><a href="#assists" style="color: #C9D3F2; text-decoration: none">Assists</a><a href="#fairplay" style="color: #C9D3F2; text-decoration: none">Fair Play</a>
       <a href="#format" style="color: #C9D3F2; text-decoration: none">Format</a>
       <a href="#trophies" style="color: #C9D3F2; text-decoration: none">Trophies</a>
       <a href="#sponsors" style="color: #C9D3F2; text-decoration: none">Sponsors</a>
@@ -302,6 +302,34 @@ a{color:#F5C518}a:hover{color:#ffffff}
     </div>
   </section>
 
+  <section id="assists" class="sec">
+    <div class="wrap">
+      <div class="kick">PLAYER STATS</div>
+      <h2 class="h2" style="margin-top: 10px">Top assists</h2>
+      <p style="margin: 0 0 28px; color: #C9D3F2; font-size: 17px; line-height: 1.6">Players who set up the most goals in Season 4.</p>
+      <div style="overflow-x: auto; background: #121A33; border-radius: 18px">
+        <table style="width: 100%; min-width: 420px; border-collapse: collapse; font-size: 16px">
+          <thead>
+            <tr style="color: #AEB9DA; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center">
+              <th scope="col" style="padding: 18px 12px 14px 24px; text-align: left; width: 44px">#</th>
+              <th scope="col" style="padding: 18px 12px 14px; text-align: left">PLAYER</th>
+              <th scope="col" style="padding: 18px 10px 14px; color: #F5C518">ASSISTS</th><th scope="col" style="padding: 18px 24px 14px 10px">GOALS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template data-for="assists" data-as="q">
+              <tr style="border-top: 1px solid rgba(255,255,255,0.08); text-align: center">
+                <td style="padding: 14px 12px 14px 24px; text-align: left; font-family: Anton, sans-serif; font-size: 18px">{{q.pos}}</td>
+                <th scope="row" style="padding: 14px 12px; text-align: left; font-weight: 800"><span style="display: inline-flex; align-items: center; gap: 12px"><span style="position: relative; width: 36px; height: 36px; flex: none; border-radius: 50%; background: {{q.color}}; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; overflow: hidden">{{q.ini}}<img src="{{q.photo}}" alt="" onerror="this.remove()" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></span><span>{{q.name}}<span style="display: block; font-size: 12px; font-weight: 600; color: #AEB9DA; letter-spacing: 1px">{{q.team}}</span></span></span></th>
+                <td style="padding: 14px 10px; font-family: Anton, sans-serif; font-size: 22px; color: #F5C518">{{q.a}}</td><td style="padding: 14px 24px 14px 10px">{{q.g}}</td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section id="fairplay" class="sec">
     <div class="wrap">
       <div class="kick">FAIR PLAY</div>
@@ -482,12 +510,14 @@ function vals(){
     if(e.t==='goal'&&e.assist){const k2=tk+'|'+e.assist;const r2=ps[k2]||(ps[k2]={tk,name:e.assist,no:e.ano||'',g:0,a:0,y:0,r:0});r2.a++}}));
   const stats=Object.values(ps).filter(r=>r.g||r.a||r.y||r.r).sort((a,b)=>(b.g-a.g)||(b.a-a.a)||(a.r-b.r)||(a.y-b.y)||a.name.localeCompare(b.name))
     .map((r,i)=>({pos:i+1,name:r.name,team:T[r.tk].name.toUpperCase(),logo:T[r.tk].logo,color:T[r.tk].color,ini:ini(r.name),photo:r.no?photo(r.tk,r.no):'',g:r.g,a:r.a,y:r.y,r:r.r}));
+  const assists=Object.values(ps).filter(r=>r.a).sort((a,b)=>(b.a-a.a)||(b.g-a.g)||(a.r-b.r)||(a.y-b.y)||a.name.localeCompare(b.name))
+    .map((r,i)=>({pos:i+1,name:r.name,team:T[r.tk].name.toUpperCase(),logo:T[r.tk].logo,color:T[r.tk].color,ini:ini(r.name),photo:r.no?photo(r.tk,r.no):'',g:r.g,a:r.a,y:r.y,r:r.r}));
   const fairPlay=Object.values(fpT).sort((a,b)=>(a.pts-b.pts)||(a.r-b.r)||(a.y-b.y)||(KEYS.indexOf(a.k)-KEYS.indexOf(b.k)))
     .map((r,i)=>({pos:i+1,name:T[r.k].name.toUpperCase(),logo:T[r.k].logo,y:r.y,r:r.r,pts:r.pts,rowBg:started&&i===0?'rgba(46,204,113,0.10)':'transparent',posColor:started&&i===0?'#2ECC71':'#FFFFFF'}));
   const teams=KEYS.map(k=>{const sq=((S.teams[k]||{}).squad||[]).slice().sort((a,b)=>(+a.no||0)-(+b.no||0)).map(p=>({no:p.no,name:p.name,tag:p.c?'CAPTAIN':'',ini:ini(p.name),photo:photo(k,p.no)}));
     return {ig:IG[k],name:T[k].name.toUpperCase(),owner:T[k].owner,color:T[k].color==='#3A3A3A'?'#161616':T[k].color==='#C9A500'?'#F5C518':T[k].color,ring:T[k].ring,logo:T[k].logo,squad:sq,noSquad:sq.length?[]:[1]}});
   const up=S.updated?new Date(S.updated).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):'';
-  return {rounds,table,liveNow,upNext,results,noResults:results.length?[]:[{text:'Results appear here as soon as each match ends.'}],finalRes,stats,noStats:stats.length?[]:[1],fairPlay,teams,
+  return {assists,noAssists:[],rounds,table,liveNow,upNext,results,noResults:results.length?[]:[{text:'Results appear here as soon as each match ends.'}],finalRes,stats,noStats:stats.length?[]:[1],fairPlay,teams,
     updatedLabel:up?'Last update '+up+'.':'',
     countLabel:ms>0?'KICK-OFF IN':'MATCHDAY IS HERE',
     units:[{value:pad(d),label:'DAYS'},{value:pad(h),label:'HOURS'},{value:pad(mi),label:'MINS'},{value:pad(se),label:'SECS'}],
