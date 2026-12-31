@@ -88,7 +88,7 @@ const cleanPhone=v=>String(v||'').replace(/\D/g,'').slice(-10);
 const remember=id=>{try{const a=mine();if(!a.includes(id))a.unshift(id);localStorage.setItem('upl_orders',JSON.stringify(a.slice(0,20)))}catch(e){}};
 
 let BASE=null;
-const baseImg=()=>BASE||(BASE=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='coupon-base.jpg'}));
+const baseImg=()=>BASE||(BASE=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='coupon-base.jpg?v=0103'}));
 async function couponCanvas(no,o){
   const img=await baseImg();await document.fonts.ready;
   const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);
@@ -174,8 +174,8 @@ function draw(){
   const max=c.maxQty||20,amt=S.qty*c.price;
   let h=`<div class="kick">UPL SEASON 4 · CHRISTMAS</div><h1>LUCKY DRAW</h1>
   <p class="ml" lang="ml" style="font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;margin:0">ക്രിസ്മസ് ഫുട്ബോൾ ടൂർണമെന്റ് ലക്കി ഡ്രോ</p>
-  <div class="prizes"><div><b>3 KG</b>1st prize cake<br>Chelvroz</div><div><b>2 KG</b>2nd prize cake<br>Tea Spot</div><div><b>1 KG</b>3rd prize cake<br>Aadi Bakery</div></div><img src="coupon-base.jpg" alt="The UPL Season 4 lucky draw coupon" style="width:100%;border-radius:10px;margin-top:12px;background:#fff">
-  <p class="mut">₹${c.price} per coupon · draw on 26 Dec at the tournament venue, Panamkayam. Online coupons are numbered from 1001.</p>`;
+  <div class="prizes"><div><b>3 KG</b>1st prize cake<br>Chelvroz</div><div><b>2 KG</b>2nd prize cake<br>Tea Spot</div><div><b>1 KG</b>3rd prize cake<br>Aadi Bakery</div></div><img src="coupon-base.jpg?v=0103" alt="The UPL Season 4 lucky draw coupon" style="width:100%;border-radius:10px;margin-top:12px;background:#fff">
+  <p class="mut">₹${c.price} per coupon · draw on Sun, 3 Jan 2027 at 8:00 PM at the club premises, Panamkayam (postponed from 26 Dec). Online coupons are numbered from 1001.</p>`;
   if(S.step==='form')h+=`<div class="card"><h2>1 · Your details</h2>
     <label for="nm">Name</label><input id="nm" type="text" autocomplete="name" value="${esc(S.name)}">
     <label for="ph">Mobile number</label><input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10 digits" value="${esc(S.phone)}">

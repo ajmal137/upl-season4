@@ -295,7 +295,7 @@ function bind(){
 
   const cLink=async id=>{const o=S.orders.find(x=>x.id===id);const k=(await sha('upl4link:'+id+':'+o.phone)).slice(0,12);return {o,url:new URL('lucky.html?o='+encodeURIComponent(id)+'&k='+k,location.href).href}};
   on('[data-wa]',async el=>{const w=window.open('','_blank');const {o,url}=await cLink(el.dataset.wa);const n=o.nos||[];
-    const t=`Hi ${o.name}, your UPL Season 4 lucky draw coupon${n.length>1?'s are':' is'} confirmed ✅\nCoupon No. ${n.length>1?n[0]+' – '+n[n.length-1]:n[0]}\nView / download: ${url}\nDraw on 26 Dec at Panamkayam. Good luck! – UPL`;
+    const t=`Hi ${o.name}, your UPL Season 4 lucky draw coupon${n.length>1?'s are':' is'} confirmed ✅\nCoupon No. ${n.length>1?n[0]+' – '+n[n.length-1]:n[0]}\nView / download: ${url}\nDraw on Sun, 3 Jan 2027 at 8 PM, club premises, Panamkayam. Good luck! – UPL`;
     const wa='https://wa.me/91'+o.phone+'?text='+encodeURIComponent(t);if(w)w.location=wa;else location.href=wa});
   on('[data-cl]',async el=>{const {url}=await cLink(el.dataset.cl);try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Coupon link',url)}});
   on('[data-of]',el=>{S.ofilter=el.dataset.of;draw()});
